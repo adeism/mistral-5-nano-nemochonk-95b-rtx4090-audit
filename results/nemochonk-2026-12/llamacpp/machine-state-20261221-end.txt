@@ -1,0 +1,24 @@
+timestamp: 2026-12-21T06:43:06.3747902+07:00
+--- GPU ---
+name, memory.total [MiB], memory.used [MiB], memory.free [MiB], driver_version, utilization.gpu [%], power.draw [W], temperature.gpu
+NVIDIA GeForce RTX 4090, 24564 MiB, 1120 MiB, 23019 MiB, 616.92, 1 %, 19.90 W, 36
+--- RAM / OS ---
+ram_total_mib=130764 ram_free_mib=53766 ram_used_mib=76998
+available_mbytes=53534
+--- top working sets ---
+kiri-win.exe pid=22092 ws_gib=43.36
+vmmemWSL pid=27144 ws_gib=4.76
+opencode-cli.exe pid=46552 ws_gib=2.20
+Memory Compression pid=4292 ws_gib=1.39
+msedge.exe pid=36928 ws_gib=0.56
+MsMpEng.exe pid=6292 ws_gib=0.53
+--- ports ---
+18096 free
+18097 free
+18098 free
+18099 free
+18097 free
+--- disk ---
+D free_gib=41.2
+--- llama/hf processes ---
+none

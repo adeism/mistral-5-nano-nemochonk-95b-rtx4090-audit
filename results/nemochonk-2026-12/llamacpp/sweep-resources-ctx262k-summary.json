@@ -1,0 +1,11 @@
+﻿{
+    "samples":  112,
+    "peak_gpu_used_mib":  16769,
+    "peak_llama_vram_mib":  15642.8,
+    "peak_proc_ws_mib":  52052.1,
+    "peak_proc_priv_mib":  17775.1,
+    "ram_total_mib":  130763.9,
+    "ram_min_avail_mib":  1631.4,
+    "ram_used_peak_mib":  129132.5,
+    "csv":  "D:\\Github\\mistral-5-nano-nemochonk-95b-rtx4090-audit\\results\\nemochonk-2026-12\\llamacpp\\sweep-resources-ctx262k.csv"
+}

@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "audit": "mistral-5-nano-nemochonk-95b-rtx4090-audit",
+  "date": "2026-12-21",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900K (24 cores, 32 logical)",
+    "ram_total_mib": 130764,
+    "ram_dims": [
+      "4 x 32 GiB Corsair CMK64GX5M2B5200C40 at 4000 MT/s (configured clock)"
+    ],
+    "gpu": "NVIDIA GeForce RTX 4090, 24564 MiB, driver 616.92, PCIe Gen4 x16",
+    "os": "Microsoft Windows 11 Pro Education version 10.0.26300 build 26300",
+    "pagefile_preload": {
+      "path": "C:\\pagefile.sys",
+      "allocated_mib": 59127,
+      "current_usage_mib": 4179,
+      "peak_usage_mib": 45566
+    },
+    "gpu_idle_preload": {
+      "memory_used_mib": 1132,
+      "memory_free_mib": 23007,
+      "note": "includes desktop; no display/BIOS/RAM settings changed"
+    },
+    "ram_preload": {
+      "free_physical_mib": 37468,
+      "used_mib": 93296,
+      "unrelated_kiri_working_set_gib": 54.29,
+      "note": "unrelated kiri-win.exe --background PID 22092 was left running; RAM pressure caveat"
+    },
+    "ports_preload": {
+      "18096": "free",
+      "18097": "free",
+      "18098": "free",
+      "18099": "free"
+    },
+    "disk_preload_free_gib": 98.4,
+    "disk_post_download_free_gib": 41.2
+  },
+  "model": {
+    "repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+    "base_model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+    "revision": "230bd63684ec5070de38c6feecec8ce2767de429",
+    "last_modified": "2026-12-19T11:15:38.000Z",
+    "quant": "UD-Q8_K_XL",
+    "quant_semantics": "Upstream describes this as a lossless conversion: MXFP4 experts kept, non-expert weights BF16; not all-tensor 8-bit.",
+    "license": "Mistral 5 Ecosystem Open-Weight License (weights not redistributed in this repo)",
+    "architecture_metadata": {
+      "general.architecture": "nemochonk",
+      "nemochonk.block_count": 40,
+      "nemochonk.embedding_length": 3072,
+      "nemochonk.expert_count": 512,
+      "nemochonk.expert_used_count": 10,
+      "nemochonk.expert_shared_count": 1,
+      "nemochonk.context_length": 1048576,
+      "nemochonk.vocab_size": 262144,
+      "nemochonk.attention.indexer.top_k": 2048,
+      "moe_layers_with_experts": 28,
+      "mxfp4_expert_tensors": 56,
+      "split.count": 2,
+      "split.tensors.count": 1048,
+      "mtp_tensors_in_q8_k_xl_shards": false
+    },
+    "files": [
+      {
+        "path": "UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf",
+        "bytes": 49963182176,
+        "sha256": "6ec65a7884ab65aa334d30bdfd8f918a779ee9d35745221f1950abf883701392",
+        "verified": true,
+        "local_mtime": "2026-12-21T06:18:27.8565939+07:00"
+      },
+      {
+        "path": "UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00002-of-00002.gguf",
+        "bytes": 8061577568,
+        "sha256": "9186494fce5b6b12c1dd8a3dfc8ce05d28cc10bd8b6d5e82c95be21d1b286c26",
+        "verified": true,
+        "local_mtime": "2026-12-21T06:19:02.5351218+07:00"
+      },
+      {
+        "path": "mmproj-BF16.gguf",
+        "bytes": 3375479264,
+        "sha256": "6bbdcc3e5c69bc909d19fbd9f7eaaf35096018354398ec723198d932b0b1087b",
+        "verified": true,
+        "local_mtime": "2026-12-21T06:11:21.0908300+07:00"
+      }
+    ],
+    "text_bytes": 58024759744,
+    "text_gib": 54.04,
+    "text_plus_vision_bytes": 61400239008,
+    "text_plus_vision_gib": 57.18,
+    "not_downloaded": [
+      "mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf (3.53 GB)",
+      "mtp/mtp-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf (5.11 GB)"
+    ]
+  },
+  "engine": {
+    "name": "llama.cpp",
+    "build": "b13559",
+    "version_line": "version: 1.2.0-dev (build 13559, commit 6a72ead81)",
+    "built_with": "Clang 22.1.8 for Windows x86_64",
+    "release_assets": [
+      {
+        "name": "llama-b13559-bin-win-cuda-12.4-x64.zip",
+        "bytes": 407620643,
+        "sha256": "c17e364dd0e6c81c05fb2216486a383db5f53b65eb650224225b43cec9383439"
+      },
+      {
+        "name": "cudart-llama-bin-win-cuda-12.4-x64.zip",
+        "bytes": 391443627,
+        "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
+      }
+    ],
+    "device_line": "CUDA0: NVIDIA GeForce RTX 4090 (24563 MiB, 23036 MiB free)",
+    "patches": "none (stock upstream prebuilt release)",
+    "support_prs": [
+      "ggml-org/llama.cpp#35028 (merged 2026-12-17)",
+      "ggml-org/llama.cpp#35052 (merged 2026-12-18)"
+    ]
+  },
+  "launch": {
+    "helper": "scripts/start_nemochonk.ps1 -Label nemochonk-q8kxl-ctx32768 -Run",
+    "started_at": "2026-12-21T06:22:01",
+    "ready": {
+      "pid": 66480,
+      "vram_used_mib": 14966,
+      "vram_free_mib": 9173,
+      "log_model_loaded_elapsed_s": 33.99
+    },
+    "base_url": "http://127.0.0.1:18096/v1",
+    "alias": "nemochonk-nano-95b-a7b-ud-q8_k_xl",
+    "context": 32768,
+    "kv_type": "q8_0",
+    "n_gpu_layers": 99,
+    "n_cpu_moe": 999,
+    "fit": "off",
+    "load_mode": "auto",
+    "flash_attn": "on",
+    "cache_ram": 0,
+    "threads": 16,
+    "threads_batch": 16,
+    "batch_size": 2048,
+    "ubatch_size": 512,
+    "mmproj": "mmproj-BF16.gguf",
+    "mmproj_offload": true,
+    "reasoning_effort_server_default": "high",
+    "sampling_defaults": {
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "top_k": 0,
+      "min_p": 0.005,
+      "seed": 42
+    }
+  },
+  "upstream_claims_not_locally_verified": [
+    "UD-Q8_K_XL lossless KLD 0 / Q4 98.28% top-1 KLD 0.0016 / Q3 96.28% KLD 0.0081 / Q2 91.27% KLD 0.0512",
+    "Unsloth Desktop 172 tok/s on RTX 5090",
+    "chat-template parity 255/301 official, 292/301 Unsloth GGUF, 301/301 Unsloth fork vs mistral_common",
+    "1,048,576 full-context behaviour",
+    "separate MTP head speedup"
+  ]
+}

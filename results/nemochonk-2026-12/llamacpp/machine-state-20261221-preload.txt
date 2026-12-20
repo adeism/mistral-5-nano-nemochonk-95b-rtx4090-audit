@@ -1,0 +1,32 @@
+timestamp: 2026-12-21T06:18:12.4984968+07:00
+--- GPU ---
+name, memory.total [MiB], memory.used [MiB], memory.free [MiB], driver_version, pcie.link.gen.current, pcie.link.width.current, utilization.gpu [%], power.draw [W], temperature.gpu
+NVIDIA GeForce RTX 4090, 24564 MiB, 1132 MiB, 23007 MiB, 616.92, 1, 16, 3 %, 31.50 W, 38
+--- RAM / OS ---
+os=Microsoft Windows 11 Pro Education version=10.0.26300 build=26300
+ram_total_mib=130764 ram_free_mib=37468 ram_used_mib=93296
+--- top working sets ---
+kiri-win.exe pid=22092 ws_gib=54.29
+vmmemWSL pid=27144 ws_gib=5.37
+opencode-cli.exe pid=46552 ws_gib=2.58
+python.exe pid=48680 ws_gib=2.35
+Memory Compression pid=4292 ws_gib=0.86
+msedge.exe pid=36928 ws_gib=0.56
+MsMpEng.exe pid=6292 ws_gib=0.55
+msedge.exe pid=32540 ws_gib=0.41
+--- CPU ---
+13th Gen Intel(R) Core(TM) i9-13900K cores=24 logical=32
+--- RAM DIMMs ---
+CMK64GX5M2B5200C40 32GiB configured=4000MT/s
+CMK64GX5M2B5200C40 32GiB configured=4000MT/s
+CMK64GX5M2B5200C40 32GiB configured=4000MT/s
+CMK64GX5M2B5200C40 32GiB configured=4000MT/s
+--- pagefile ---
+C:\pagefile.sys allocated=59127MiB current=4179MiB peak=45566MiB
+--- ports ---
+18096 free
+18097 free
+18098 free
+18099 free
+--- disk ---
+D free_gib=47.7

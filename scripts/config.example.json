@@ -1,0 +1,18 @@
+{
+  "_comment": "Copy this file to scripts/config.local.json and replace placeholders with local paths. config.local.json is gitignored. Resolution order in PowerShell scripts: explicit CLI parameter > environment variable > scripts/config.local.json > actionable error.",
+  "llama_server_bin": "C:/path/to/llama-b13559/llama-server.exe",
+  "llama_bin_dir": "C:/path/to/llama-b13559",
+  "models_dir": "C:/path/to/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+  "model_file": "UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf",
+  "mmproj_file": "mmproj-BF16.gguf",
+  "default_host": "127.0.0.1",
+  "default_port": 18096,
+  "context": 32768,
+  "alias": "nemochonk-nano-95b-a7b-ud-q8_k_xl",
+  "engines": {
+    "llamacpp": {
+      "base_url": "http://127.0.0.1:18096/v1",
+      "model": "nemochonk-nano-95b-a7b-ud-q8_k_xl"
+    }
+  }
+}

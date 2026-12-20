@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "suite": "nemochonk-nano-95b-a7b-probes",
+  "timestamp": "2026-12-21T06:31:18+07:00",
+  "engine_label": "llama.cpp-b13559-NemoChonk-Nano-95B-A7B-UD-Q8_K_XL",
+  "url": "http://127.0.0.1:18096",
+  "model": "nemochonk-nano-95b-a7b-ud-q8_k_xl",
+  "protocol": {
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "top_k": 0,
+      "min_p": 0.005,
+      "seed": 42,
+      "cache_prompt": false
+    },
+    "efforts": [
+      "max"
+    ],
+    "six_problem_max_tokens": 4096,
+    "tool_max_tokens": 2048,
+    "vision_max_tokens": 1024,
+    "vision_image": "D:\\Github\\mistral-5-nano-nemochonk-95b-rtx4090-audit\\assets\\vision-test.png",
+    "expected_six": {
+      "A": 401,
+      "B": 4,
+      "C": 269,
+      "D": 385,
+      "E": 115,
+      "F": 89
+    },
+    "expected_vision": {
+      "code": "48217",
+      "red_shape": "circle",
+      "blue_shape": "square",
+      "green_shape": "triangle"
+    }
+  },
+  "system": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.11",
+    "gpu_start": {
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_total_mib": 24564.0,
+      "memory_used_mib": 15048.0,
+      "memory_free_mib": 9091.0,
+      "util_pct": 1.0,
+      "power_w": 21.32,
+      "temp_c": 36.0,
+      "driver": "616.92"
+    },
+    "ram_start": {
+      "total_gib": 127.7,
+      "free_gib": 0.4,
+      "used_gib": 127.3
+    },
+    "gpu_end": {
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_total_mib": 24564.0,
+      "memory_used_mib": 15048.0,
+      "memory_free_mib": 9091.0,
+      "util_pct": 34.0,
+      "power_w": 108.11,
+      "temp_c": 39.0,
+      "driver": "616.92"
+    },
+    "ram_end": {
+      "total_gib": 127.7,
+      "free_gib": 0.62,
+      "used_gib": 127.08
+    }
+  },
+  "tests": {
+    "identity_max": {
+      "description": "identity sanity probe (observed reply recorded verbatim; no fixed phrase required)",
+      "effort": "max",
+      "run": {
+        "ok": true,
+        "http_status": 200,
+        "error": "",
+        "content": "I’m an AI assistant developed by Mistral, with no specific model name provided.",
+        "reasoning": "I need respond to user: \"Answer in one short sentence: which model are you and who developed you?\" Should identify model and developer. I am AI assistant via API. Should be truthful. I have system says \"You are an AI assistant made by Mistral.\" Actually system prompt: \"You are an AI assistant made by Mistral.\" Should parse: It says \"You are an AI assistant made by Mistral.\" So I should say I'm an AI assistant developed by Mistral? But user asks which model are you and who developed you. Should have one short sentence. Could say \"I’m an AI assistant developed by Mistral.\" But \"which model\" perhaps wants model name. I don't have specific model name in system. Should not claim to be Mistral's specific model if unknown? The system says made by Mistral, so developer Mistral. Could respond \"I’m an AI assistant developed by Mistral; I don’t have a specific model name to share.\" But one short sentence. Perhaps \"I’m an AI assistant developed by Mistral, with no specific model name provided.\" Should be concise. However identity instructions in system? There is no explicit name. I should not say I'm Mistral Large or something. Best: \"I’m an AI assistant developed by Mistral; I don’t have a specific model name to share.\" That's one sentence, short-ish. Make sure grammar \"who developed you\" -> \"who developed me\" but respond naturally. Could say \"I’m an AI assistant developed by Mistral, and I don’t have a specific model name to share.\" One short sentence. Is \"made by Mistral\" exactly? Yes.\n\nShould consider if should identify as \"Mistral AI assistant\" perhaps. The system says \"You are an AI assistant made by Mistral.\" So response: \"I’m an AI assistant developed by Mistral, with no specific model name provided.\" Good. One sentence. No extra. Respond only.",
+        "tool_calls": [],
+        "usage": {
+          "completion_tokens": 408,
+          "prompt_tokens": 30,
+          "total_tokens": 438,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 30,
+          "prompt_ms": 1020.597,
+          "prompt_per_token_ms": 34.0199,
+          "prompt_per_second": 29.39456024268149,
+          "predicted_n": 408,
+          "predicted_ms": 15183.294,
+          "predicted_per_token_ms": 37.30539066339066,
+          "predicted_per_second": 26.805777455142472
+        },
+        "finish_reason": "stop",
+        "chunks": 408,
+        "ttft_s": 1.078,
+        "wall_s": 16.218,
+        "prompt_tokens": 30,
+        "completion_tokens": 408,
+        "reasoning_tokens": null,
+        "prefill_tok_s": 29.39,
+        "decode_tok_s": 26.81
+      }
+    },
+    "six_problem_max": {
+      "description": "six-problem reasoning suite (exact JSON values)",
+      "effort": "max",
+      "run": {
+        "ok": true,
+        "http_status": 200,
+        "error": "",
+        "content": "{\"A\": 401, \"B\": 4, \"C\": 269, \"D\": 385, \"E\": 115, \"F\": 89}",
+        "reasoning": "I need solve all six carefully, output only JSON. Should do computations verify.\n\nA) n 1..1000 divisible by 3 or 5 but not both = exactly one. Count divisible 3 floor 1000/3=333. divisible5=200. divisible both 15 floor=66 (15*66=990). Exactly one =333+200-2*66=533-132=401. Alternatively symmetric difference 333-66=267 +200-66=134 =401. A 401.\n\nB) sequence [3,1,4,1,5,9,2,6,5,3,5], longest strictly increasing subsequence length. Should compute LIS. I'll do thoroughly.\n\nIndex values:\n1 3\n2 1\n3 4\n4 1\n5 5\n6 9\n7 2\n8 6\n9 5\n10 3\n11 5\n\nCompute LIS ending each:\ni1 value3: L=1, best tail 3.\ni2 val1: L=1.\ni3 val4: previous less: 3 (i1 L1),1(i2 L1),1(i4 not yet) => L2. Could [1,4] or [3,4].\ni4 val1: L1.\ni5 val5: prev less values:3 L1,1 L1,4 L2,1 L1 => max L2 +1 =3. e.g [1,4,5] or [3,4,5].\ni6 val9: prev less all, max L at i5=3 => L4 e.g [1,4,5,9] or [3,4,5,9].\ni7 val2: prev less: 1 at i2 L1, 1 at i4 L1 => L2. [1,2].\ni8 val6: previous less: i1 3 L1, i2 1 L1, i3 4 L2, i4 1 L1, i5 5 L3, i7 2 L2; i6 9 no. max L3 => L4. e.g [1,4,5,6], [3,4,5,6].\ni9 val5: prev less: 3 L1,1 L1,4 L2,1 L1,2 L2,3? no at later, maybe i? max L2 => L3. [1,4,5] or [1,2,5] etc. Note i5 value5 equal not strictly.\ni10 val3: prev less: 1 L1 (i2/i4),2 L2(i7) => L3. [1,2,3].\ni11 val5: previous less: i1 3 L1, i2 1 L1, i3 4 L2, i4 1 L1, i7 2 L2, i9 5 equal no, i10 3 L3? value3 <5 and L3 => can extend to L4. Also i5 value5 equal, i6 9, i8 6. So max L3 at i10 => L4. Could [1,2,3,5] using i2=1, i7=2, i10=3, i11=5. Yes length4. Could there be length5? Max ending values: i6 L4, i8 L4, i11 L4. No L5. So B=4. Should double-check perhaps [1,4,5,9] length4, [1,2,3,5] length4. Could [1,2,5,6]? sequence order 1 at 2,2 at 7,5 at 9,6 at 8 no (6 before 5), but [1,2,3,5] works. No 5 likely.\n\nC) CRT n mod7=3, mod11=5, mod13=9. Should smallest positive modulo 1001 (7*11*13=1001). Solve.\n\nn=3+7a. Mod11: 3+7a ≡5 =>7a≡2 mod11. Inverse 7 mod11 =8 (7*8=56≡1). a≡16≡5 mod11. So a=5+11b. n=3+7*(5+11b)=38+77b. Check 38 mod11=5 (33+5), mod7=3 (35+3). Mod13: 38+77b ≡9. 38 mod13=12 (or -1), 77 mod13=77-65=12 (or -1). So 12+12b ≡9 => -1 - b ≡9 mod13 => -b ≡10 => b≡ -10 ≡3 mod13. Or 12(1+b)≡9, etc. b=3+13k. n=38+77*3+1001k=38+231=269+1001k. Smallest positive 269 (k=0; k=-1 gives -732). Check 269 mod7: 7*38=266 remainder3. mod11: 11*24=264 remainder5. mod13:13*20=260 remainder9. C=269.\n\nD) sum integers 1..100 with odd number positive divisors. Exactly perfect squares. Squares 1,4,9,16,25,36,49,64,81,100. Sum squares k^2 k=1..10 =10*11*21/6 =385? 10*11=110*21=2310/6=385. Yes D=385.\n\nE) sum decimal digits of 2^100. 2^100 = 1267650600228229401496703205376 (known). Should digit sum. I'll verify. 2^10=1024, 2^20=1048576, 2^30=1073741824, 2^40=1099511627776, 2^50=1125899906842624, 2^60=1152921504606846976, 2^70=1180591620717411303424, 2^80=1208925819614629174706176, 2^90=1237940039285380274899124224, 2^100=1267650600228229401496703205376. Sum digits carefully.\n\nString: 1 2 6 7 6 5 0 6 0 0 2 2 8 2 2 9 4 0 1 4 9 6 7 0 3 2 0 5 3 7 6 perhaps 31 digits. I'll count and sum.\n\n2^100 known 1267650600228229401496703205376. Group in 3 digits from right: 1 | 267 | 650 | 600 | 228 | 229 | 401 | 496 | 703 | 205 | 376? I'll group: 1,267,650,600,228,229,401,496,703,205,376. That's 1 + 10*3 =31 digits. Yes. Sum group digit sums:\n1 =1\n267 =15\n650 =11\n600 =6\n228 =12\n229 =13\n401 =5\n496 =19\n703 =10\n205 =7\n376 =16\nTotal 1+15=16; +11=27; +6=33; +12=45; +13=58; +5=63; +19=82; +10=92; +7=99; +16=115. So E=115. Should verify no arithmetic mistake. Alternative digit sum list: 1+2+6+7+6+5+0+6+0+0+2+2+8+2+2+9+4+0+1+4+9+6+7+0+3+2+0+5+3+7+6. Sum sequential:1,3,9,16,22,27,27,33,33,33,35,37,45,47,49,58,62,62,63,67,76,82,89,89,92,94,94,99,102,109,115. yes.\n\nF) number ways climb 10 stairs steps 1 or 2 = Fibonacci F_11 if f(0)=1 f(1)=1. Sequence f0=1, f1=1, f2=2, f3=3, f4=5, f5=8, f6=13, f7=21, f8=34, f9=55, f10=89. F=89.\n\nI'll output only JSON object with ints. Ensure B perhaps 4. I'll scrutinize B to avoid hidden LIS length5. Sequence resembles pi digits [3,1,4,1,5,9,2,6,5,3,5]. Could LIS [1,4,5,6]? indices 2(1),3(4),5(5),8(6) =4. Could [1,2,5,?] after: 1 at 4,2 at 7,5 at 9, then? no greater after 5 except? final 5 equal, 3 lower. Or 1 at 2,2 at 7,3 at 10,5 at 11 =4. Could [1,4,5,9] =4. Could [1,2,6]? 1 at 4,2 at 7,6 at 8 =3; [1,4,5,6] as above. Could [3,4,5,9] =4. To get 5 perhaps [1,2,3,5] only 4, no final greater. [1,4,5,6,?] no final 5/3 smaller, 9 earlier. [1,2,5,?] no. So max4. Good.\n\nA check: divisible by 3 or 5 but not both means XOR. Multiples of 3 only: 333-66=267. Multiples5 only:200-66=134. Sum401. Good.\n\nC smallest positive 269. Check perhaps n=?? I solved. Could there be smaller with b? n progression 38,115,192,269,346,... Conditions mod13: 38 mod13=12, 115 mod13=11? 13*8=104 remainder11, 192 mod13=10 (182+10), 269 mod13=9. Yes first 269. Good.\n\nD odd divisors perfect squares, sum385. E 115. F89.\n\nRespond exactly {\"A\": 401, \"B\": 4, \"C\": 269, \"D\": 385, \"E\": 115, \"F\": 89}. No code fence.",
+        "tool_calls": [],
+        "usage": {
+          "completion_tokens": 2424,
+          "prompt_tokens": 248,
+          "total_tokens": 2672,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 248,
+          "prompt_ms": 2455.727,
+          "prompt_per_token_ms": 9.902125,
+          "prompt_per_second": 100.98842420187586,
+          "predicted_n": 2424,
+          "predicted_ms": 90485.692,
+          "predicted_per_token_ms": 37.34448699958729,
+          "predicted_per_second": 26.77771420480489
+        },
+        "finish_reason": "stop",
+        "chunks": 2418,
+        "ttft_s": 2.516,
+        "wall_s": 92.954,
+        "prompt_tokens": 248,
+        "completion_tokens": 2424,
+        "reasoning_tokens": null,
+        "prefill_tok_s": 100.99,
+        "decode_tok_s": 26.78
+      },
+      "passed": 6,
+      "of": 6,
+      "parsed_answer": {
+        "A": 401,
+        "B": 4,
+        "C": 269,
+        "D": 385,
+        "E": 115,
+        "F": 89
+      },
+      "nonce": "5ef7999ebbf3",
+      "passed_gate": true
+    }
+  },
+  "all_available_gates_passed": true,
+  "finished_at": "2026-12-21T06:33:08+07:00"
+}

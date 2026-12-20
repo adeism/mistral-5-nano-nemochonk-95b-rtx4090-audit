@@ -1,0 +1,385 @@
+# Mistral 5 Nano (NemoChonk Nano 95B-A7B Preview) on one RTX 4090 + 128 GB RAM — UD-Q8_K_XL (8-bit) audit
+
+Audit of **Mistral 5 Nano Preview** (`mistralai/NemoChonk-Nano-95B-A7B-Preview`,
+Unsloth Dynamic GGUF `unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF`, pinned
+revision `230bd63684ec5070de38c6feecec8ce2767de429`) on an **RTX 4090 24 GB**,
+128 GB DDR5 (4 x 32 GB running at 4000 MT/s) and an i9-13900K under Windows 11.
+The tested quant is **`UD-Q8_K_XL`** (58,024,759,744 bytes / 54.04 GiB in two
+shards) with **llama.cpp b13559**. Every number in this repository was measured
+on the reference machine on 2026-12-21 unless marked upstream; raw JSON, logs
+and copied launch config are in [`results/nemochonk-2026-12/llamacpp/`](results/nemochonk-2026-12/llamacpp/).
+
+## Top Verdict & TL;DR
+
+**Verdict:** `UD-Q8_K_XL` + `mmproj-BF16.gguf` **loads and runs correctly on one
+RTX 4090 24 GB + 128 GB DDR5** with upstream **llama.cpp b13559**. The 58.02 GB
+build is a **lossless mixed-precision conversion** (native MXFP4 experts kept,
+non-expert weights BF16), not uniform 8-bit. The working split is
+`--n-gpu-layers 99 --n-cpu-moe 999` (llama.cpp reports 41/41 layers offloaded
+to GPU, with CPU tensor overrides putting **47,232 MiB** of model buffers in
+host memory and **8,086.37 MiB** in the CUDA0 model buffer plus 3,219.09 MiB
+mmproj on GPU. It was **ready in 28–34 s**; VRAM headroom was healthy
+(**14,966 used / 9,173 free MiB** at 32K; **16,736 / 7,403 MiB** at 262K
+configured).
+
+- **Correctness gate 5/5 passed** at reasoning effort `low`: identity (observed
+  `"I’m an AI assistant, but I don’t have reliable information about my
+  specific model name or developer."`), `17x23=391`, strict JSON 3-object
+  array, `is_prime` 6/6, 3 x decode. **Warm short-prompt decode 23.81 / 26.13 /
+  26.36 tok/s (mean 25.43, 3 x 1,024 tokens)**; first-touch cold 256-token
+  request was 9.71 tok/s while expert pages faulted in.
+- **Capabilities:** six-problem reasoning **6/6 at `low`, `high` and `max`**
+  with enough output budget (631 / 1,473 / 2,424 completion tokens, 30.7 /
+  58.6 / 93.0 s; `max` needed a 4,096-token cap); tool calling **2/2**
+  (`get_weather`, `read_file`); deterministic PNG vision **4/4**. Reasoning
+  streams separately in `reasoning_content` (usage `reasoning_tokens` null).
+- **Calibrated context sweep (262,144-context verbose server):** **4K and 32K
+  passed the 3-depth multi-needle gate** at actual prompts **2,054**
+  (50.15%, reserve-clamped) and **30,160** (92.04%) tokens with `cache_n=0`.
+  32K cold prefill **178.37 tok/s** (TTFT 169.188 s), filled-context decode
+  **25.58 tok/s**, warm append +861 tokens TTFT **5.484 s**, VRAM peak/min free
+  **16,769 / 7,370 MiB**. Cold 4K prefill took TTFT 138.453 s (14.84 tok/s)
+  due to first-touch page-in from NVMe plus RAM pressure. **64K / 128K / 256K
+  and 1M are `TBD (Not Run)`** (cached prefill ~178 tok/s alone implies
+  ~26 min for a 256K prompt; see [context sweep](#context-sweep)).
+- **Main caveat:** unrelated `kiri-win.exe` held ~54 GiB working set; free
+  physical RAM fell to ~8.7 GiB, then ~1.3 GiB, then ~0.5 GiB
+  (`AvailableMBytes` 490–500 MiB), and Windows trimmed Kiri to ~44 GiB while
+  llama-server's working set reached ~50.9 GiB. Host RAM/page cache is the
+  bottleneck, not GPU. MTP, other engines, KLD "lossless" verification, the
+  Unsloth fork 301/301 template-parity claim and the upstream 172 tok/s RTX
+  5090 claim were **not tested/reproduced**. This is a usable 8-bit NemoChonk
+  evaluation setup, **not** a faster daily 262K coding/agent driver than the
+  sibling Qwen4/Swift audit.
+
+Deep dives: **[docs/full-audit.md](docs/full-audit.md)** (full report) ·
+**[docs/engines/llama-cpp.md](docs/engines/llama-cpp.md)** (engine flags, load
+evidence, memory analysis) ·
+**[docs/engines/comparison-matrix.md](docs/engines/comparison-matrix.md)**
+(local vs upstream matrix, untested-engine TBD rows) ·
+**[patches/README.md](patches/README.md)** (provenance/patch index).
+
+## What "8-bit UD-Q8_K_XL" means
+
+Unsloth's upstream model card calls `UD-Q8_K_XL` a **lossless reference
+conversion** of the original checkpoint, not a uniform 8-bit quantization of
+every tensor:
+
+- **MXFP4 experts are kept unchanged** (Mistral's native expert precision);
+  the remaining non-expert tensors are stored in **BF16**. This is why the
+  "8-bit" build is 58.02 GB rather than ~95 GB.
+- `UD-Q4_K_XL` also keeps the MXFP4 experts but stores the rest in `Q8_0`
+  (53.38 GB upstream). Upstream's own KLD table reports Q4 top-1 **98.28%**
+  (KLD 0.0016), Q3 **96.28%** (0.0081) and Q2 **91.27%** (0.0512) versus
+  `UD-Q8_K_XL` as reference (KLD 0); those are upstream claims not re-measured
+  here.
+- Upstream size/RAM guidance: **58 GB download, 64 GB+ memory** for text;
+  `mmproj-BF16.gguf` (3.38 GB) for vision; optional MTP head separately.
+- Local file layout measured from the GGUF metadata: 56 MXFP4 expert tensors
+  (~47.9 GB) plus ~10.1 GB BF16/F32 non-expert tensors; 40 blocks, 512 routed
+  experts (top-10) + shared expert, 1,048,576 trained context, vocab 262,144;
+  **no MTP tensors inside the `UD-Q8_K_XL` shards**.
+
+## 30-Second Copy-Paste Quickstart
+
+### 1. Download the model and projector
+
+Pinned Hugging Face revision: **`230bd63684ec5070de38c6feecec8ce2767de429`**.
+Model card: <https://huggingface.co/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF>.
+
+| Component | Size | Bytes | SHA-256 | Needed for |
+|---|---:|---:|---|---|
+| `UD-Q8_K_XL/...-00001-of-00002.gguf` | 46.53 GiB (49.96 GB) | 49,963,182,176 | `6ec65a7884ab65aa334d30bdfd8f918a779ee9d35745221f1950abf883701392` | Required (shard 1 + split metadata) |
+| `UD-Q8_K_XL/...-00002-of-00002.gguf` | 7.51 GiB (8.06 GB) | 8,061,577,568 | `9186494fce5b6b12c1dd8a3dfc8ce05d28cc10bd8b6d5e82c95be21d1b286c26` | Required (shard 2) |
+| `mmproj-BF16.gguf` | 3.14 GiB (3.38 GB) | 3,375,479,264 | `6bbdcc3e5c69bc909d19fbd9f7eaaf35096018354398ec723198d932b0b1087b` | Vision (optional for text-only) |
+| `mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf` | 3.53 GB | 3,530,492,736 | `634a6f417421b99bc16e02e1844e55b352406de3adbbd84e4df6fbb536ba69ce` | Optional MTP drafter; **not downloaded/tested** |
+
+```powershell
+hf download unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF `
+  --revision 230bd63684ec5070de38c6feecec8ce2767de429 `
+  --include "UD-Q8_K_XL/*" "mmproj-BF16.gguf" `
+  --local-dir C:\path\to\NemoChonk-Nano-95B-A7B-Preview-GGUF
+```
+
+Text-only minimum is two shards (54.04 GiB). The full text+vision set is
+57.18 GiB. Keep model weights outside the repository (gitignored).
+
+### 2. Portable config
+
+Copy [`scripts/config.example.json`](scripts/config.example.json) to
+`scripts/config.local.json` (gitignored) and set `llama_server_bin`,
+`llama_bin_dir`, `models_dir`, `model_file`, `mmproj_file`, `default_port`
+(default **18096**) and `alias`. Resolution order in all helper scripts is
+**CLI parameter > environment variable > `scripts/config.local.json` >
+actionable error**.
+
+### 3. Launch llama-server
+
+Requires a llama.cpp build with NemoChonk support (b13559 or newer; upstream
+PR #35028 merged 2026-12-17). Prebuilt test binary: official
+`llama-b13559-bin-win-cuda-12.4-x64.zip` + `cudart-llama-bin-win-cuda-12.4-x64.zip`.
+
+```powershell
+cd <REPO_DIR>
+.\scripts\start_nemochonk.ps1 -Label nemochonk-q8kxl-ctx32768          # dry run
+.\scripts\start_nemochonk.ps1 -Label nemochonk-q8kxl-ctx32768 -Run     # start
+.\scripts\stop_nemochonk.ps1 -Label nemochonk-q8kxl-ctx32768           # stop
+```
+
+Equivalent raw command (32K context, routed experts kept in CPU RAM, all
+non-expert weights + mmproj on the RTX 4090):
+
+```powershell
+$LlamaDir = 'C:\path\to\llama-b13559'
+$ModelDir = 'C:\path\to\NemoChonk-Nano-95B-A7B-Preview-GGUF'
+$Model = "$ModelDir\UD-Q8_K_XL\NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf"
+& "$LlamaDir\llama-server.exe" `
+  --model $Model `
+  --mmproj "$ModelDir\mmproj-BF16.gguf" `
+  --alias nemochonk-nano-95b-a7b-ud-q8_k_xl `
+  --host 127.0.0.1 --port 18096 --ctx-size 32768 `
+  --n-gpu-layers 99 --n-cpu-moe 999 --fit off --load-mode auto `
+  --threads 16 --threads-batch 16 --batch-size 2048 --ubatch-size 512 `
+  --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 0 `
+  --parallel 1 --no-context-shift --jinja --reasoning-format auto `
+  --reasoning-effort high --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.005 `
+  --seed 42 --metrics
+```
+
+The helper refuses a busy port, waits for `/health` 200, `/v1/models` and VRAM
+>= 8,000 MiB, and writes `logs\<label>.pid`, `logs\<label>-launch.json`,
+`logs\<label>-stdout.log` and `logs\<label>-stderr.log`.
+
+### 4. Client settings (OpenAI-compatible)
+
+- Base URL: **`http://127.0.0.1:18096/v1`**; model alias
+  **`nemochonk-nano-95b-a7b-ud-q8_k_xl`**.
+- Upstream recommended sampling (all reasoning efforts): **`temperature=1.0`,
+  `top_p=1.0`, `min_p=0.005`** (top-k disabled / 0 in the local calls).
+- Reasoning effort: pass
+  `"chat_template_kwargs": {"reasoning_effort": "low" | "high" | "max"}` per
+  request; template default is `high`. `low` is fastest, `max` deepest.
+- Tool calling and image input are supported by the chat template; local
+  probes are listed below. Trained context is 1,048,576 tokens, but only the
+  tiers actually measured here are claimed.
+
+### 5. Repo helper scripts
+
+| Script | Purpose |
+|---|---|
+| [`scripts/start_nemochonk.ps1`](scripts/start_nemochonk.ps1) / [`stop_nemochonk.ps1`](scripts/stop_nemochonk.ps1) | Portable launch/stop with PID, launch JSON, logs, readiness and port/VRAM checks |
+| [`scripts/run_cross_engine_eval.py`](scripts/run_cross_engine_eval.py) | Stdlib correctness gate: identity, `17x23=391`, strict JSON, `is_prime` 6/6, 3 x decode baseline |
+| [`scripts/run_context_sweep.py`](scripts/run_context_sweep.py) | Stdlib calibrated 90-95% fill context sweep: 3-depth multi-needle, filled-context decode, warm-prefix append |
+| [`scripts/nemochonk_probes.py`](scripts/nemochonk_probes.py) | Model-specific probes: identity/six-problem at low/high/max, OpenAI tool calling, PNG vision QA |
+| [`scripts/make_vision_asset.py`](scripts/make_vision_asset.py) | Regenerates `assets/vision-test.png` (Pillow required) |
+| [`scripts/sample-resources.ps1`](scripts/sample-resources.ps1) | Samples GPU VRAM and host RAM/working set during a run; stops on a sentinel file and writes CSV + summary JSON |
+
+## Measured results
+
+**Baseline live server:** llama.cpp b13559, `--ctx-size 32768`, `q8_0` K/V,
+`--n-gpu-layers 99 --n-cpu-moe 999 --fit off --load-mode auto`, BF16
+`mmproj` on GPU, `--cache-ram 0`, 16 threads, batch 2048 / ubatch 512.
+Routed MXFP4 experts were in host RAM (47,232 MiB CPU-mapped buffers);
+non-expert weights were in the CUDA0 model buffer (8,086.37 MiB). Raw:
+[`results/nemochonk-2026-12/llamacpp/`](results/nemochonk-2026-12/llamacpp/).
+
+- **Load:** ready in **33.99 s** (log timer); **VRAM 14,966 MiB used / 9,173
+  MiB free** (includes desktop). A verbose 262,144-context restart loaded in
+  27.99 s with **VRAM 16,736 / 7,403 MiB** (KV buffers 1,088.01 + 272.00 MiB,
+  plus compute buffers) — see [docs/engines/llama-cpp.md](docs/engines/llama-cpp.md).
+- **Correctness gate (`scripts/run_cross_engine_eval.py`, all 5 checks pass,
+  reasoning effort `low`, temp 1.0 / top_p 1.0 / top_k 0 / min_p 0.005,
+  seed 42, max_tokens 1024, `cache_prompt:false`, `cache_n=0`):**
+
+| Cell | Prompt / completion | TTFT / prefill | Decode | Wall | Result |
+|---|---:|---|---:|---:|---|
+| Identity (temp 0) | 30 / 667 | 1.140 s; 27.37 tok/s | 22.17 tok/s | 31.140 s | `"I’m an AI assistant, but I don’t have reliable information about my specific model name or developer."` (gate pass: non-empty, no token leak) |
+| `17 x 23` | 33 / 21 | 2.188 s; 15.59 tok/s | 11.63 tok/s | 3.828 s | `391` ✓ |
+| Strict JSON | 82 / 245 | 14.125 s; 5.83 tok/s | 17.55 tok/s | 27.969 s | Valid 3-object array, exact keys ✓ |
+| `is_prime` code | 52 / 210 | 5.656 s; 9.29 tok/s | 18.56 tok/s | 16.875 s | Local tests **6/6** ✓ |
+| Decode 1 | 56 / 1,024 | 5.015 s; 11.31 tok/s | **23.81 tok/s** | 47.922 s | `finish_reason=length` |
+| Decode 2 | 57 / 1,024 | 1.812 s; 32.58 tok/s | **26.13 tok/s** | 40.906 s | `finish_reason=length` |
+| Decode 3 | 58 / 1,024 | 1.687 s; 35.71 tok/s | **26.36 tok/s** | 40.453 s | `finish_reason=length` |
+
+  Mean baseline decode **25.43 tok/s** (range 23.81–26.36, sample SD 1.41;
+  capped 1,024-token generations with unique nonces). Completion tokens
+  include reasoning (llama.cpp returned it separately in
+  `reasoning_content`; usage did not report `reasoning_tokens`). Raw:
+  [`cross-engine-eval-llamacpp-20261221-062358.json`](results/nemochonk-2026-12/llamacpp/cross-engine-eval-llamacpp-20261221-062358.json).
+- **Warm-up / page-cache caveat:** the first cold 256-token generation after
+  load decoded at **9.71 tok/s** (prefill 3.03 tok/s, wall 36.15 s) while
+  experts paged in; a short follow-up reached 22.24 tok/s. Short prompt prefill
+  is slow in general (5.8–35.7 tok/s for 52–82 tokens; 14.1 s TTFT on the
+  JSON probe) because a small batch touches CPU-resident experts across many
+  layers. See the context sweep for longer prompts.
+- **Memory caveat:** unrelated `kiri-win.exe --background` held ~54 GiB; system
+  free physical RAM fell to ~8.7 GiB after warm-up and as low as ~0.5–1.3 GiB
+  later (AvailableMBytes ~490–500 MiB) while llama-server working set was
+  ~50.9 GiB. Everything passed, but this is not a clean-RAM benchmark.
+
+## Context sweep
+
+Calibrated sweep (`scripts/run_context_sweep.py`, `--tiers 4096 32768`,
+reasoning effort `low`, `/tokenize` calibration) ran on the verbose
+262,144-context server; raw:
+[`context-sweep-20261221-063419.json`](results/nemochonk-2026-12/llamacpp/context-sweep/context-sweep-20261221-063419.json)
+(+ `.md`). All executed tiers passed the 3-depth multi-needle
+(10%/50%/90%) JSON check.
+
+| Context tier | Actual prompt tokens / fill | Cold prefill (tok/s, TTFT) | Filled-context decode | Warm prefix + ~1K append | VRAM peak / min free | 3-depth needle |
+|---|---|---|---|---|---|---|
+| **4K** | 2,054 / **50.15%** (reserve-clamped target 2,048; `/tokenize` 2,039) | **14.84 tok/s**, TTFT 138.453 s (wall 144.563 s; cold page-in) | **21.39 tok/s** (256 completion, `length`; `cache_n=2050`, TTFT 1.109 s) | +877 tokens, TTFT **8.172 s** (108.52 tok/s), decode 25.12 tok/s, `WARM_ACK` true | 16,769 / 7,370 MiB | **all PASS** (128 completion, `stop`) |
+| **32K** | 30,160 / **92.04%** (target 30,146; `/tokenize` 30,145) | **178.37 tok/s**, TTFT **169.188 s** (wall 173.563 s) | **25.58 tok/s** (213 completion, `stop`; `cache_n=30156`, TTFT 0.625 s) | +861 tokens, TTFT **5.484 s** (160.74 tok/s), decode 26.15 tok/s, `WARM_ACK` true | 16,769 / 7,370 MiB | **all PASS** (117 completion, `stop`) |
+| **64K** | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) |
+| **128K** | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) |
+| **256K/262K** | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) | TBD (Not Run) |
+
+- Sweep total duration 374.69 s; resource sampler (112 samples, 2 s):
+  peak GPU 16,769 MiB, llama process VRAM 15,642.8 MiB, working set
+  52,052.1 MiB, private 17,775.1 MiB; minimum free physical RAM 1,631.4 MiB,
+  peak system RAM used 129,132.5 MiB (126.1 GiB); peak power 132.27 W, 43 °C.
+  Raw: `sweep-resources-ctx262k.csv` / `-summary.json`.
+- **Cold vs cached prompt:** 4K was the first large prompt after restart; its
+  2,054 tokens paged ~46 GiB of expert data into RAM at 12–15 tok/s (TTFT
+  138.5 s). Once cached, 32K prefill ran at 178.37 tok/s and warm append
+  prefilled 861 tokens at 160.74 tok/s. Do not quote the cold 4K number as
+  steady-state prefill.
+- **Why 64K–256K are TBD:** at ~178 tok/s cached prefill, a single 256K
+  prompt alone is ~26 min (plus decode/warm phases and any cold page-in); with
+  the 1,200 s per-request timeout and RAM pressure, the long tiers were left
+  explicitly unmeasured rather than partially reported or fabricated. The
+  1,048,576 trained context was never attempted. Full notes:
+  [docs/full-audit.md §9](docs/full-audit.md).
+
+## Model-specific probes
+
+`scripts/nemochonk_probes.py` ran on the same 32,768-context server
+(`probes-llamacpp-20261221-062732.json`; follow-up
+`probes-llamacpp-max4096-20261221.json`). Raw evidence is linked in
+[docs/full-audit.md §8](docs/full-audit.md).
+
+| Probe | Effort | Prompt / completion | Wall | Result |
+|---|---|---:|---:|---|
+| Identity | low | 30 / 667 | 25.844 s | `"I’m an AI assistant, but I don’t have reliable information about my specific model name or developer."` |
+| Identity | max | 30 / 408 | 16.218 s | `"I’m an AI assistant developed by Mistral, with no specific model name provided."` |
+| Six-problem suite | low | 250 / 631 | 30.735 s | **6/6** exact JSON `{"A":401,"B":4,"C":269,"D":385,"E":115,"F":89}` |
+| Six-problem suite | high | 248 / 1,473 | 58.578 s | **6/6** exact JSON |
+| Six-problem suite | max (cap 4096) | 248 / 2,424 | 92.954 s | **6/6** exact JSON (a 2,048-token cap truncated `max` mid-reasoning) |
+| Tool calling (2 tools) | low | 201 / 67 | 6.594 s | **2/2** — `get_weather(Tokyo,celsius)`, `read_file(README.md)`; finish `tool_calls` |
+| Synthetic PNG vision QA | low | 817 / 45 | 10.812 s | **4/4** — `48217`, red circle, blue square, green triangle |
+
+- Reasoning effort trades wall time/tokens for no change on this six-problem
+  suite: `low` 30.7 s / 631 tokens, `high` 58.6 s / 1,473, `max` 93.0 s /
+  2,424. Decode stayed 25–27 tok/s across arms; prompt processing was 44–101
+  tok/s for ~250-token prompts.
+- Tool calling worked in one turn with exact arguments; vision worked via the
+  BF16 mmproj on CUDA0 (817 prompt tokens, 9.234 s TTFT), despite a warmup
+  warning about an unsupported CUDA `IM2COL` projector op.
+
+## Key Gotchas & limitations
+
+- **"8-bit" is a lossless mixed-precision conversion, not uniform 8-bit.**
+  `UD-Q8_K_XL` keeps native **MXFP4 experts** (56 tensors, ~44.6 GiB) and
+  stores the rest in **BF16**; total 58.02 GB. Upstream KLD "lossless" and
+  Q2/Q3/Q4 ranking claims were not re-measured.
+- **24 GB cannot hold it on GPU.** The working split is `--n-gpu-layers 99
+  --n-cpu-moe 999`: 47,232 MiB CPU-mapped model buffers (host RAM) + 8,086.37
+  MiB CUDA0 model weights + BF16 mmproj. GPU headroom is healthy (9,173 MiB
+  free at 32K; 7,403 MiB free at 262K), but host RAM/page-cache is the
+  bottleneck.
+- **Human RAM competition matters:** unrelated Kiri used ~54 GiB; free
+  physical RAM dipped to ~0.5–1.3 GiB (AvailableMBytes ~490–500 MiB) while
+  Windows trimmed Kiri to ~44 GiB. The 4K cold prefill took **138.5 s**
+  (14.84 tok/s) because expert pages were paged in from NVMe; cached prompt
+  batches ran 160–178 tok/s (178.37 tok/s cold 32K prefill; 160.74 tok/s warm append). Do not treat the cold 4K number as steady-state
+  prefill, or the warm decode as cold-start latency.
+- **`--load-mode auto` warns:** CPU tensor overrides with mmap are slower than
+  `--load-mode none`; pinned `none` was not tested (would need ~46 GiB host
+  allocation and risks pagefile/RAM pressure with Kiri).
+- **Short prompt prefill is slow** (5.8–35.7 tok/s for 52–82 prompt tokens,
+  up to 14.1 s TTFT on the JSON probe); use the cached 32K/4K sweep rows and
+  do not benchmark only a tiny prompt.
+- **Context scope:** 32,768 configured and calibrated 4K + 32K rows measured;
+  **64K / 128K / 256K and 1M are untested (`TBD (Not Run)`)** — cached
+  prefill ~160–178 tok/s makes a 256K prompt ~23–26 min alone, and cold pages
+  add minutes. No long-context claim above 32K is made.
+- **Reasoning effort:** six-problem **6/6** at `low`, `high`, and `max` with
+  enough output budget; completion tokens grow 631 → 1,473 → 2,424
+  (30.7 → 58.6 → 93.0 s). A 2,048-token cap truncated `max` mid-reasoning, so
+  leave headroom (`>=4096` for six-problem at max). Identity is weak at low
+  effort and says "developed by Mistral" at max.
+- **Not tested:** MTP/speculative decoding (separate head needed; not
+  downloaded), Unsloth llama.cpp fork/Desktop, Mistral/vLLM, Strata/Basalt,
+  video, real screenshots, multi-turn tool flows, concurrent requests
+  (`--parallel 1`), and quant/engine A/Bs. Unsloth's 172 tok/s RTX 5090 and
+  301/301 template-parity claims are upstream, not local.
+- **Vision warning:** mmproj warmup reports unsupported CUDA `IM2COL` f32 and
+  warns projector performance is suboptimal; synthetic PNG QA still passed
+  4/4 (10.812 s). Image tokens default to a 2,116 cap (model supports 3,025).
+- **Single samples:** probe arms and one six-problem suite are not general
+  quality proof; six-problem 6/6 is a smoke check. Model weights are under
+  the Mistral 5 Ecosystem Open-Weight License (not redistributed here).
+
+## Reproducibility & exact test machine state
+
+- **Date:** 2026-12-21 (local time). **OS:** Windows 11; i9-13900K 24C/32T;
+  127.7 GiB visible RAM in 4 x 32 GB Corsair CMK64GX5M2B5200C40 running at
+  **4000 MT/s** (not 5200); RTX 4090 24,564 MiB, driver **616.92**; idle VRAM
+  before load **1,132 MiB used / 23,007 MiB free** (includes desktop).
+- **RAM caveat:** unrelated `kiri-win.exe --background` held ~54 GiB working
+  set during testing; system available RAM before load was only **~39 GiB**.
+  It was left running (not killed); page-cache/RAM figures include this
+  pressure and are not directly comparable to a clean 128 GB machine.
+- **Model provenance:** `unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF` revision
+  `230bd63684ec5070de38c6feecec8ce2767de429`; SHA-256 hashes of both shards
+  and `mmproj-BF16.gguf` were verified against Hugging Face LFS OIDs after
+  download (table above).
+- **Engine provenance:** official llama.cpp **b13559** (`1.2.0-dev`, commit
+  `6a72ead81`, Clang 22.1.8, Windows x86_64 CUDA 12.4 release);
+  `llama-b13559-bin-win-cuda-12.4-x64.zip` SHA-256
+  `c17e364dd0e6c81c05fb2216486a383db5f53b65eb650224225b43cec9383439`;
+  `cudart-llama-bin-win-cuda-12.4-x64.zip` SHA-256
+  `8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6`.
+  No patches; stock upstream release.
+- **Artifacts:** raw JSON, Markdown summaries, copied launch config and
+  server/engine logs are under
+  [`results/nemochonk-2026-12/llamacpp/`](results/nemochonk-2026-12/llamacpp/).
+  `logs/` and `scripts/config.local.json` are gitignored and never committed.
+- **Server state at end of audit:** No LLM server left running: all ports 18096/18097/18098/18099 are free, `llama-server.exe` stopped via `stop_nemochonk.ps1`, idle VRAM **1,120 MiB used / 23,019 MiB free**, RAM ~75.2 GiB used / ~52.5 GiB free (end snapshot). No Muse/Qwen4/DeepSeek server was running at audit start, so none was restored; unrelated Kiri was left running.
+
+## Related audit repositories
+
+All four audits run on the same RTX 4090 24 GB + 128 GB machine and share the
+context standard:
+
+| Repository | Focus / when to use |
+|---|---|
+| [`muse-glimmer-1.5-30b-rtx4090-audit`](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit) | Multimodal image/video 30B audit: Q4/Q5 llama.cpp baseline, Q4-DFlash, Basalt-RTX40 NVFP4. Pick Muse for image/video input or highest local NVFP4/structured speed on this GPU. |
+| [`qwen4-35b-a3b-rtx4090-audit`](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit) | Daily 262K-context coding/agent driver: Swift IQ3_S + MTP on Strata 0.1.83; 262,144 default context. Pick Qwen4/Swift for routine long-context agent work. |
+| [`deepseek-v4.1-flash-1214-rtx4090-audit`](https://github.com/adeism/deepseek-v4.1-flash-1214-rtx4090-audit) | Memory-bound large-model feasibility: Strata-only context <=32K; official ISTA-DAS-Coder 20.93 tok/s mean or patched Strata 5.97 tok/s mean. Feasibility/quality work, not a daily driver. |
+| **This repository** (`mistral-5-nano-nemochonk-95b-rtx4090-audit`) | Mistral 5 Nano / NemoChonk Nano 95B-A7B Preview: 8-bit `UD-Q8_K_XL` lossless conversion (MXFP4 experts + BF16 rest), 95.2B total / 6.7B active, 1M-context multimodal MoE on llama.cpp with CPU expert offload. Pick it to evaluate this model family or 8-bit MoE CPU+GPU offload on 24 GB VRAM. |
+
+Only one of these servers can own the GPU/ports at a time: this audit uses
+`:18096`; Muse/DeepSeek use `:18097`, Basalt `:18098`, Qwen4/Strata `:18099`.
+Stop one before starting another.
+
+## Repository Map
+
+| Path | Contents |
+|---|---|
+| [`docs/`](docs/) | [full-audit.md](docs/full-audit.md) (complete report) |
+| [`docs/engines/`](docs/engines/) | [llama-cpp.md](docs/engines/llama-cpp.md), [comparison-matrix.md](docs/engines/comparison-matrix.md) |
+| [`patches/`](patches/) | [README.md](patches/README.md) - upstream provenance and patch index (no local patches) |
+| [`scripts/`](scripts/) | launch/stop helpers, portable config, eval/sweep/probe clients, vision asset generator |
+| [`assets/`](assets/) | `vision-test.png` deterministic QA image |
+| [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | raw JSON/Markdown, copied configs/logs, provenance |
+| [`LICENSE`](LICENSE) | MIT for scripts/patches; CC BY 4.0 for reports/measurement data |
+
+## License
+
+- **MIT** for scripts, launcher files and patches (see [LICENSE](LICENSE)).
+- **CC BY 4.0** for reports, documentation and measurement data.
+- Model weights and third-party engine binaries are **not redistributed**;
+  `mistralai/NemoChonk-Nano-95B-A7B-Preview` and the Unsloth GGUF are under
+  the **Mistral 5 Ecosystem Open-Weight License** (see the upstream model
+  card). Review that license before commercial or high-revenue MaaS use.

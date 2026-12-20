@@ -1,0 +1,32 @@
+﻿{
+    "id":  "nemochonk-nano-95b-a7b-ud-q8_k_xl",
+    "aliases":  [
+                    "nemochonk-nano-95b-a7b-ud-q8_k_xl"
+                ],
+    "tags":  [
+
+             ],
+    "object":  "model",
+    "architecture":  {
+                         "input_modalities":  [
+                                                  "text",
+                                                  "image",
+                                                  "video"
+                                              ],
+                         "output_modalities":  [
+                                                   "text"
+                                               ]
+                     },
+    "created":  1797808979,
+    "owned_by":  "llamacpp",
+    "meta":  {
+                 "vocab_type":  2,
+                 "n_vocab":  262144,
+                 "n_ctx":  32768,
+                 "n_ctx_train":  1048576,
+                 "n_embd":  3072,
+                 "n_params":  95192439439,
+                 "size":  58005482044,
+                 "ftype":  "MXFP4 MoE"
+             }
+}

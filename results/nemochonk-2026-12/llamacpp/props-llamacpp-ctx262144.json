@@ -1,0 +1,105 @@
+﻿{
+    "default_generation_settings":  {
+                                        "params":  {
+                                                       "seed":  42,
+                                                       "temperature":  1.0,
+                                                       "dynatemp_range":  0.0,
+                                                       "dynatemp_exponent":  1.0,
+                                                       "top_k":  0,
+                                                       "top_p":  1.0,
+                                                       "min_p":  0.004999999888241291,
+                                                       "top_n_sigma":  -1.0,
+                                                       "xtc_probability":  0.0,
+                                                       "xtc_threshold":  0.10000000149011612,
+                                                       "typical_p":  1.0,
+                                                       "repeat_last_n":  64,
+                                                       "repeat_penalty":  1.0,
+                                                       "presence_penalty":  0.0,
+                                                       "frequency_penalty":  0.0,
+                                                       "dry_multiplier":  0.0,
+                                                       "dry_base":  1.75,
+                                                       "dry_allowed_length":  2,
+                                                       "dry_penalty_last_n":  64,
+                                                       "mirostat":  0,
+                                                       "mirostat_tau":  5.0,
+                                                       "mirostat_eta":  0.10000000149011612,
+                                                       "adaptive_target":  -1.0,
+                                                       "adaptive_decay":  0.8999999761581421,
+                                                       "max_tokens":  -1,
+                                                       "n_predict":  -1,
+                                                       "n_keep":  0,
+                                                       "n_discard":  0,
+                                                       "ignore_eos":  false,
+                                                       "stream":  false,
+                                                       "n_probs":  0,
+                                                       "min_keep":  0,
+                                                       "chat_format":  "Content-only",
+                                                       "reasoning_format":  "none",
+                                                       "reasoning_in_content":  false,
+                                                       "generation_prompt":  "",
+                                                       "samplers":  [
+                                                                        "penalties",
+                                                                        "dry",
+                                                                        "top_n_sigma",
+                                                                        "top_k",
+                                                                        "typ_p",
+                                                                        "top_p",
+                                                                        "min_p",
+                                                                        "xtc",
+                                                                        "temperature"
+                                                                    ],
+                                                       "speculative.types":  "none",
+                                                       "timings_per_token":  false,
+                                                       "post_sampling_probs":  false,
+                                                       "backend_sampling":  false,
+                                                       "lora":  [
+
+                                                                ]
+                                                   },
+                                        "n_ctx":  262144
+                                    },
+    "total_slots":  1,
+    "model_alias":  "nemochonk-nano-95b-a7b-ud-q8_k_xl",
+    "model_ftype":  "MXFP4 MoE",
+    "model_path":  "D:\\llm-models\\NemoChonk-Nano-95B-A7B-Preview-GGUF\\UD-Q8_K_XL\\NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf",
+    "modalities":  {
+                       "vision":  true,
+                       "video":  true,
+                       "audio":  false
+                   },
+    "media_marker":  "\u003c__media_Def1yMLVfgVaJqTPKPZXOLIPUtgv4fuo__\u003e",
+    "endpoint_slots":  true,
+    "endpoint_props":  false,
+    "endpoint_metrics":  true,
+    "ui":  true,
+    "ui_settings":  {
+
+                    },
+    "chat_template":  "{#- Mirrors mistral_common (tokenizer v15) InstructTokenizerV15 + InstructRequestNormalizerV15 -#}\n{%- macro content(message, state, strip=false) -%}\n    {%- set state.sep = \u0027\\n\\n\u0027 if state.text else \u0027\u0027 -%}\n    {%- if message.content is string and message.content -%}\n        {%- set c = message.content -%}\n        {%- if message.role in [\u0027user\u0027, \u0027tool\u0027] and \u0027\u003c__media_\u0027 in c -%}\n            {#- upstream llama.cpp server: media markers inside a string, no separator before an image -#}\n            {%- if state.img_first and c.endswith(\u0027__\u003e\u0027) -%}\n                {#- the moved image was emitted after [INST]; slicing keeps llama.cpp\u0027s media mark on the marker -#}\n                {%- set c = c[:(c.split(\u0027\u003c__media_\u0027)[0] | length)] -%}\n            {%- endif -%}\n            {%- if c.startswith(\u0027\u003c__media_\u0027) -%}\n                {%- set state.sep = \u0027\u0027 -%}\n            {%- endif -%}\n            {%- if c -%}\n                {{- state.sep + c -}}\n                {%- set state.text = not c.endswith(\u0027__\u003e\u0027) -%}\n            {%- endif -%}\n        {%- else -%}\n            {{- state.sep + (c.rstrip(\u0027 \u0027) if strip else c) -}}\n            {%- set state.text = true -%}\n        {%- endif -%}\n    {%- elif message.content -%}\n        {%- set last = namespace(idx=-1) -%}\n        {%- if strip -%}\n            {%- for part in message.content if part.type == \u0027text\u0027 and part.text -%}\n                {%- set last.idx = loop.index0 -%}\n            {%- endfor -%}\n        {%- endif -%}\n        {%- set texts = namespace(idx=0) -%}\n        {%- for part in message.content -%}\n            {%- if part.type == \u0027text\u0027 -%}\n                {%- if part.text -%}\n                    {{- state.sep + (part.text.rstrip(\u0027 \u0027) if texts.idx == last.idx else part.text) -}}\n                    {%- set texts.idx = texts.idx + 1 -%}\n                    {%- set state.sep = \u0027\u0027 -%}\n                    {%- set state.text = true -%}\n                {%- endif -%}\n            {%- elif part.type in [\u0027image\u0027, \u0027image_url\u0027, \u0027media_marker\u0027] and message.role in [\u0027user\u0027, \u0027tool\u0027] -%}\n                {#- the user turn\u0027s single trailing image is moved to the front of the turn, like mistral_common -#}\n                {%- if not state.img_first -%}\n                    {{- part.text if part.type == \u0027media_marker\u0027 else \u0027[IMG]\u0027 -}}\n                    {%- set state.sep = \u0027\u0027 -%}\n                    {%- set state.text = false -%}\n                {%- endif -%}\n            {%- elif part.type == \u0027thinking\u0027 and message.role == \u0027assistant\u0027 -%}\n                {{- \u0027[THINK]\u0027 + part.thinking -}}\n                {%- set state.sep = \u0027\u0027 -%}\n                {%- set state.text = false -%}\n                {%- if part.closed is not defined or part.closed -%}\n                    {{- \u0027[/THINK]\u0027 -}}\n                {%- endif -%}\n            {%- else -%}\n                {{- raise_exception(\u0027Unsupported content for \u0027 + message.role) -}}\n            {%- endif -%}\n        {%- endfor -%}\n    {%- endif -%}\n{%- endmacro -%}\n\n{{- bos_token -}}\n{%- set ns = namespace(first_user=true, calls=[], results=[], text=false, img_first=false, strip_idx=-1) -%}\n{%- for message in messages -%}\n    {%- set idx = loop.index0 -%}\n    {%- set first = loop.first or messages[loop.index0 - 1].role != message.role -%}\n    {%- set last = loop.last or messages[loop.index].role != message.role -%}\n    {%- if first or message.role == \u0027system\u0027 -%}\n        {%- set ns.text = false -%}\n    {%- endif -%}\n    {%- if first and message.role in [\u0027user\u0027, \u0027assistant\u0027] -%}\n        {#- scan the run of consecutive messages with this role -#}\n        {%- set run = namespace(open=true, n_img=0, n_text=0, last_img=false, img=\u0027\u0027, think=false, strip_idx=-1) -%}\n        {%- for m in messages[idx:] -%}\n            {%- set mi = idx + loop.index0 -%}\n            {%- if m.role != message.role -%}\n                {%- set run.open = false -%}\n            {%- endif -%}\n            {%- if run.open -%}\n                {%- if m.reasoning_content or m.reasoning -%}\n                    {%- set run.think = true -%}\n                {%- endif -%}\n                {%- if m.content is string -%}\n                    {%- set pieces = m.content.split(\u0027\u003c__media_\u0027) if m.role == \u0027user\u0027 else [m.content] -%}\n                    {%- if pieces[0] or (pieces | length \u003e 1 and not m.content.endswith(\u0027__\u003e\u0027)) -%}\n                        {%- set run.n_text = run.n_text + 1 -%}\n                        {%- set run.strip_idx = mi -%}\n                    {%- endif -%}\n                    {%- if pieces | length \u003e 1 -%}\n                        {%- set run.n_img = run.n_img + pieces | length - 1 -%}\n                        {%- set run.img = m.content[(m.content | length) - (pieces[-1] | length) - 9:] -%}\n                        {%- set run.last_img = m.content.endswith(\u0027__\u003e\u0027) -%}\n                    {%- elif m.content -%}\n                        {%- set run.last_img = false -%}\n                    {%- endif -%}\n                {%- elif m.content -%}\n                    {%- for part in m.content -%}\n                        {%- if part.type == \u0027text\u0027 and part.text -%}\n                            {%- set run.n_text = run.n_text + 1 -%}\n                            {%- set run.last_img = false -%}\n                            {%- set run.strip_idx = mi -%}\n                        {%- elif part.type in [\u0027image\u0027, \u0027image_url\u0027, \u0027media_marker\u0027] -%}\n                            {%- set run.n_img = run.n_img + 1 -%}\n                            {%- set run.last_img = true -%}\n                            {%- set run.img = part.text if part.type == \u0027media_marker\u0027 else \u0027[IMG]\u0027 -%}\n                        {%- elif part.type == \u0027thinking\u0027 -%}\n                            {%- set run.think = true -%}\n                        {%- endif -%}\n                    {%- endfor -%}\n                {%- endif -%}\n            {%- endif -%}\n        {%- endfor -%}\n        {%- set ns.img_first = message.role == \u0027user\u0027 and run.n_img == 1 and run.last_img and run.n_text \u003e 0 -%}\n        {%- set ns.img = run.img -%}\n        {#- a pure-text assistant turn has its trailing spaces stripped -#}\n        {%- set ns.strip_idx = run.strip_idx if message.role == \u0027assistant\u0027 and not run.think else -1 -%}\n    {%- endif -%}\n    {%- if message.role == \u0027system\u0027 -%}\n        {{- \u0027[SYSTEM_PROMPT]\u0027 + content(message, ns) + \u0027[/SYSTEM_PROMPT]\u0027 -}}\n    {%- elif message.role == \u0027user\u0027 -%}\n        {%- if ns.first_user -%}\n            {%- set ns.first_user = false -%}\n            {%- if tools -%}\n                {{- \u0027[AVAILABLE_TOOLS][\u0027 -}}\n                {%- for tool in tools -%}\n                    {%- set fn = tool.function -%}\n                    {%- set spec = {\u0027name\u0027: fn.name, \u0027description\u0027: fn.description or \u0027\u0027, \u0027parameters\u0027: fn.parameters or {}} -%}\n                    {{- {\u0027type\u0027: \u0027function\u0027, \u0027function\u0027: spec} | tojson -}}\n                    {%- if not loop.last %}{{ \u0027, \u0027 }}{% endif -%}\n                {%- endfor -%}\n                {{- \u0027][/AVAILABLE_TOOLS]\u0027 -}}\n            {%- endif -%}\n            {%- set effort = reasoning_effort | default(\u0027high\u0027, true) -%}\n            {%- if effort not in [\u0027low\u0027, \u0027high\u0027, \u0027max\u0027] -%}\n                {{- raise_exception(\u0027reasoning_effort must be low, high or max\u0027) -}}\n            {%- endif -%}\n            {%- set settings = {\u0027reasoning_effort\u0027: effort} -%}\n            {%- set schema = json_schema if json_schema is defined else none -%}\n            {%- if schema is none and response_format is defined and response_format is not none -%}\n                {%- if response_format.type == \u0027json_schema\u0027 -%}\n                    {%- set schema = (response_format.json_schema or {}).schema -%}\n                {%- elif response_format.type == \u0027json_object\u0027 -%}\n                    {%- set schema = {\u0027anyOf\u0027: [{\u0027type\u0027: \u0027object\u0027}, {\u0027type\u0027: \u0027array\u0027}]} -%}\n                {%- endif -%}\n            {%- endif -%}\n            {%- if schema is not none -%}\n                {%- set settings = {\u0027json_schema\u0027: schema, \u0027reasoning_effort\u0027: effort} -%}\n            {%- endif -%}\n            {{- \u0027[MODEL_SETTINGS]\u0027 + (settings | tojson) + \u0027[/MODEL_SETTINGS]\u0027 -}}\n        {%- endif -%}\n        {%- if first %}{{ \u0027[INST]\u0027 + (ns.img if ns.img_first else \u0027\u0027) }}{% endif -%}\n        {{- content(message, ns) -}}\n        {%- if last %}{{ \u0027[/INST]\u0027 }}{% endif -%}\n    {%- elif message.role == \u0027assistant\u0027 -%}\n        {%- set reasoning = message.reasoning_content or message.reasoning -%}\n        {%- if reasoning -%}\n            {{- \u0027[THINK]\u0027 + reasoning + \u0027[/THINK]\u0027 -}}\n            {%- set ns.text = false -%}\n        {%- endif -%}\n        {{- content(message, ns, idx == ns.strip_idx) -}}\n        {%- if first %}{% set ns.calls = [] %}{% endif -%}\n        {%- set ns.calls = ns.calls + (message.tool_calls or []) -%}\n        {%- if last -%}\n            {%- for call in ns.calls -%}\n                {%- set args = call.function.arguments or {} -%}\n                {{- \u0027[TOOL_CALLS]\u0027 + call.function.name + \u0027[ARGS]\u0027 -}}\n                {{- args if args is string else args | tojson -}}\n            {%- endfor -%}\n            {%- if not message.prefix %}{{ eos_token }}{% endif -%}\n        {%- endif -%}\n    {%- elif message.role == \u0027tool\u0027 -%}\n        {%- set ns.results = ns.results + [message] -%}\n        {%- if last -%}\n            {%- set ids = ns.calls | map(attribute=\u0027id\u0027) | list -%}\n            {%- for id in ids if id -%}\n                {%- for result in ns.results if result.tool_call_id == id -%}\n                    {{- \u0027[TOOL_RESULTS]\u0027 + content(result, namespace(text=false, img_first=false)) + \u0027[/TOOL_RESULTS]\u0027 -}}\n                {%- endfor -%}\n            {%- endfor -%}\n            {%- for result in ns.results if not result.tool_call_id or result.tool_call_id not in ids -%}\n                {{- \u0027[TOOL_RESULTS]\u0027 + content(result, namespace(text=false, img_first=false)) + \u0027[/TOOL_RESULTS]\u0027 -}}\n            {%- endfor -%}\n            {%- set ns.results = [] -%}\n            {%- set ns.calls = [] -%}\n        {%- endif -%}\n    {%- else -%}\n        {{- raise_exception(\u0027Unsupported role: \u0027 + message.role) -}}\n    {%- endif -%}\n{%- endfor -%}",
+    "chat_template_caps":  {
+                               "supports_object_arguments":  true,
+                               "supports_parallel_tool_calls":  true,
+                               "supports_preserve_reasoning":  true,
+                               "supports_reasoning_effort":  true,
+                               "supports_string_content":  true,
+                               "supports_system_role":  true,
+                               "supports_tool_calls":  true,
+                               "supports_tools":  true,
+                               "supports_typed_content":  true,
+                               "reasoning_effort_levels":  [
+                                                               "low",
+                                                               "high",
+                                                               "max"
+                                                           ],
+                               "reasoning_effort_rejected":  [
+                                                                 "minimal",
+                                                                 "medium",
+                                                                 "xhigh"
+                                                             ]
+                           },
+    "bos_token":  "\u003cs\u003e",
+    "eos_token":  "\u003c/s\u003e",
+    "build_info":  "b13559-6a72ead81",
+    "is_sleeping":  false,
+    "cors_proxy_enabled":  false
+}
