@@ -65,7 +65,7 @@ $Profiles = @{
         ServerLog = Join-Path $StrataLocal 'runtime\launch-compact-256k.server.log'
         OpenCode = 'strata-nemochonk/nemochonk-compact-256k'
         Variants = 'off, low, high, max, greedy'
-        Hint = 'Recommended for ordinary OpenCode use (MTP off; default temp 1.0 gets no MTP drafts anyway).'
+        Hint = 'Recommended for ordinary OpenCode use (MTP off; default temp 1.0 gets no MTP drafts anyway). For MTP on 256K use 256k-mtp.'
     }
     '256k-mtp' = @{
         Title = 'Strata Compact 256K + DMTP-5 (MTP on, reserve 3.0 GiB, tight VRAM)'
@@ -74,10 +74,10 @@ $Profiles = @{
         Strata = $true
         EngineLog = Join-Path $StrataLocal 'launch\compact-256k.engine.log'
         ServerLog = Join-Path $StrataLocal 'runtime\launch-compact-256k.server.log'
-        OpenCode = 'strata-nemochonk/nemochonk-compact-256k'
+        OpenCode = 'strata-nemochonk/nemochonk-compact-256k-mtp'
         Variants = 'off, low, high, max, greedy'
         DefaultVariant = 'greedy'
-        Hint = 'MTP drafts only on greedy (temp 0); single full 256K sweep passed with only 482 MiB free at peak (tight VRAM).'
+        Hint = 'Model 256k-mtp defaults to greedy (temp 0) so MTP drafts occur; single full 256K sweep passed with only 482 MiB free at peak (tight VRAM).'
     }
     '128k' = @{
         Title = 'Strata Compact 128K + DMTP-5 (MTP on, reserve 3.0 GiB)'
@@ -132,7 +132,7 @@ function Show-Usage {
     Write-Host ''
     Write-Host 'Examples:'
     Write-Host '  .\nemochonk.ps1 256k; opencode'
-    Write-Host '  .\nemochonk.ps1 256k-mtp; opencode   (pick 256k + variant greedy)'
+    Write-Host '  .\nemochonk.ps1 256k-mtp; opencode   (pick strata-nemochonk/nemochonk-compact-256k-mtp)'
     Write-Host '  .\nemochonk.ps1 ask "Reply with exactly: OK"'
     Write-Host '  .\nemochonk.ps1 ask "Use MTP at 256K" -Mode 256k-mtp'
     Write-Host '  .\nemochonk.ps1 ask "Fix this bug" -Mode 128k -Variant greedy'

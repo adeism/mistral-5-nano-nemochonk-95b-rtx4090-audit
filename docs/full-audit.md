@@ -719,12 +719,16 @@ Full detail and raw evidence index:
   `http://127.0.0.1:18096/v1`, API key `local`; default model unchanged.
   Config backups: `.bak-before-nemochonk-20261221-092619`,
   `.bak-before-nemochonk-greedy-20261221`,
-  `.bak-before-nemochonk-labels-20261221`. One-file launcher
+  `.bak-before-nemochonk-labels-20261221`,
+  `.bak-before-nemochonk-256k-mtp-20261221`,
+  `.bak-before-nemochonk-256k-mtp-model-20261221`. One-file launcher
   `nemochonk.ps1` (repo root) wraps start/stop/status/logs/ask for all
   profiles (see OpenCode section in
   [engines/strata-0.2.36.md](engines/strata-0.2.36.md)).
 - **OpenCode validation:** `opencode debug config` exit 0; `opencode models`
-  lists all three entries; `opencode reload` -> `Configuration reloaded`.
+  initially listed three entries, later four after adding
+  `strata-nemochonk/nemochonk-compact-256k-mtp`; `opencode reload` ->
+  `Configuration reloaded`.
   Strata 256K (`--mtp off`): default + `#off` `OK` exit 0, 5 requests /
   36,822 prompt / 236 output, 0 drafts, no restart. Strata 128K MTP-on clean
   server: default `OK` (wall 30.3 s), `#off` `OK` (10.3 s), `#greedy` `OK`
@@ -737,21 +741,37 @@ Full detail and raw evidence index:
   OpenCode prompts. `#greedy` (temp 0, effort low) is the only OpenCode
   variant that exercised DMTP-5; the 256K MTP-off entry remains recommended
   for ordinary default-sampling OpenCode use. The later 256K MTP-on
-  reserve-3.0 test is now wired: launcher profile `256k-mtp` and a `greedy`
-  variant on OpenCode `strata-nemochonk/nemochonk-compact-256k` (user
-  accepted the 482 MiB free-VRAM risk). Live check (engine start 11:01:49):
-  `.\nemochonk.ps1 ask "Reply with exactly: OK" -Mode 256k-mtp` auto-started
-  the server; status detected `Profile: 256k-mtp`, `mtp=1`, `drafting=True`;
-  OpenCode used `nemochonk-compact-256k#greedy`, printed `OK`, exit 0, 74.3 s
-  total (engine load 41.4 s); metrics 3 requests, 23,668 prompt / 126 output,
-  drafts **28 offered / 18 accepted (64.3%)**; greedy request 23,199 prompt
-  / 36 output, decode 104.7 tok/s, 7.2 s, 28/18 drafts; engine `MTP_STATS
-  used=11 accepted=18 drafted=28 cycles=17 emitted=35`; stopped via
-  `nemochonk.ps1 stop`. Backup:
-  `opencode.jsonc.bak-before-nemochonk-256k-mtp-20261221`; evidence:
+  reserve-3.0 test is wired as launcher profile `256k-mtp`; initial 11:01
+  live check used a `greedy` variant on OpenCode
+  `strata-nemochonk/nemochonk-compact-256k` (user accepted the 482 MiB
+  free-VRAM risk): `.\nemochonk.ps1 ask "Reply with exactly: OK" -Mode
+  256k-mtp` auto-started the server (engine start 11:01:49), status detected
+  `Profile: 256k-mtp`, `mtp=1`, `drafting=True`; OpenCode printed `OK`, exit
+  0, 74.3 s total (load 41.4 s); metrics 3 requests, 23,668 prompt / 126
+  output, drafts **28 offered / 18 accepted (64.3%)**; greedy request 23,199
+  prompt / 36 output, decode 104.7 tok/s, 7.2 s, 28/18 drafts; engine
+  `MTP_STATS used=11 accepted=18 drafted=28 cycles=17 emitted=35`; stopped
+  via `nemochonk.ps1 stop`. The mapping was then upgraded to dedicated
+  OpenCode model `strata-nemochonk/nemochonk-compact-256k-mtp` (base body
+  `reasoning_effort: low` + `temperature: 0`; variants off/low/high/max keep
+  temp 0 plus `greedy` alias) while `nemochonk-compact-256k` remains MTP-off
+  default. Re-validation reused an already-running 256k-mtp server (started
+  11:57:16, pid 28788/engine 50680; **left running**): direct new model with
+  no variant printed `OK` exit 0 in 12.1 s, main 24,370 prompt / 36 output,
+  decode 109.8 tok/s, 7.4 s, **32 offered / 20 accepted**; metrics after
+  direct 3 requests / 24,839 prompt / 113 output / 105 / 61 drafts. Launcher
+  `ask -Mode 256k-mtp` used `nemochonk-compact-256k-mtp#greedy`, printed
+  `OK` exit 0 in 19.7 s, main 24,370 / 36 decode 89.1 tok/s, 28/19 drafts;
+  metrics immediately after 6 requests / 63,308 / 528 / 490 / 263 (53.7%).
+  Saved snapshot includes one extra 12:00:07 request on the running server:
+  7 requests / 75,707 prompt / 589 output / 538 offered / 296 accepted
+  (55.0%). Evidence:
   `opencode-smoke/opencode-256k-mtp-validation.txt`,
+  `opencode-smoke/opencode-256k-mtp-model-validation.txt`,
   `metrics-strata-256k-mtp-after-opencode-greedy.json`,
-  `engine-compact-256k-mtp-opencode-greedy.txt`.
+  `metrics-strata-256k-mtp-after-opencode-256k-mtp-model.json`,
+  `engine/server-compact-256k-mtp-opencode-greedy.txt`,
+  `engine/server-compact-256k-mtp-opencode-256k-mtp-model.txt`.
 - **End state (09:56:30 +07:00):** all servers stopped; ports 18096-18099
   free; no engine/llama-server processes; idle VRAM 1,235 used / 22,904 free
   MiB; RAM 35.3 GiB used / 92.4 GiB free
@@ -768,6 +788,13 @@ Full detail and raw evidence index:
   idle VRAM 1,388 used / 22,751 free MiB; RAM 33.5 GiB used / 94.2 GiB free;
   commit 46.61/185.44 GiB
   (`opencode-smoke/machine-state-20261221-256k-mtp-opencode-end.txt`).
+- **Dedicated-model re-validation (11:59–12:00, latest state):** a 256k-mtp
+  server already started at 11:57:16 (pid 28788/engine 50680) was reused and
+  **left running**; only OpenCode model mapping/validation was performed.
+  VRAM after ask 21,241 used / 2,898 free MiB; do not assume port 18096 free
+  without checking. Evidence:
+  `opencode-smoke/opencode-256k-mtp-model-validation.txt`,
+  `metrics-strata-256k-mtp-after-opencode-256k-mtp-model.json`.
 
 ## 12. Limitations and untested items
 
@@ -951,7 +978,7 @@ files were never modified; new runs add timestamped files.
 | `../strata-0.2.36/strata-version.txt`, `strata-engines.txt`, `strata-doctor.txt`, `update-check-v0.2.36.json` | Strata 0.2.36 version/engine/doctor/update evidence |
 | `../strata-0.2.36/mtp-eval/`, `mtp-sweep-128k/`, `launch-compact-128k-mtp*.json`, `choices-compact-128k-mtp*.json`, `models-strata-128k-mtp*.json`, `metrics-strata-128k-mtp-*.json`, `engine-compact-128k-mtp-*.txt`, `server-compact-128k-mtp-*.txt`, `launch-compact-256k-mtp-reserve4.json`, `engine-compact-256k-mtp-*.txt` | DMTP-5 follow-up eval/128K sweep, OpenCode 128K MTP-on smoke (clean and crash/restart) and 256K MTP-off smoke/caveat artifacts |
 | `../strata-0.2.36/mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` + `.md`, `launch/choices-compact-256k-mtp-reserve3-full.json`, `models-strata-256k-mtp-reserve3-full.json`, `metrics-strata-256k-mtp-reserve3-{before,after}-sweep.json`, `engine/server-compact-256k-mtp-reserve3-full.txt`, `machine-state-20261221-256k-mtp-end.txt` | 256K MTP-on reserve-3.0 full sweep (single run, 3-depth pass, 240,845 prompt, 482 MiB min free) and end state |
-| `../strata-0.2.36/engine/server-compact-256k-mtp-opencode-greedy.txt`, `metrics-strata-256k-mtp-after-opencode-greedy.json`, `models-strata-256k-mtp-opencode-greedy.json`, `../opencode-smoke/opencode-256k-mtp-validation.txt`, `../opencode-smoke/machine-state-20261221-256k-mtp-opencode-end.txt` | `256k-mtp` launcher + OpenCode 256K `#greedy` live smoke (OK, exit 0, 28/18 drafts) and end state |
+| `../strata-0.2.36/engine/server-compact-256k-mtp-opencode-greedy.txt`, `metrics-strata-256k-mtp-after-opencode-greedy.json`, `models-strata-256k-mtp-opencode-greedy.json`, `../opencode-smoke/opencode-256k-mtp-validation.txt`, `../opencode-smoke/machine-state-20261221-256k-mtp-opencode-end.txt`, `engine/server-compact-256k-mtp-opencode-256k-mtp-model.txt`, `metrics-strata-256k-mtp-after-opencode-256k-mtp-model.json`, `opencode-256k-mtp-model-validation.txt` | `256k-mtp` launcher + OpenCode `#greedy` and dedicated `nemochonk-compact-256k-mtp` model live smokes (OK, exit 0, drafts 28/18 and 32/20 / 28/19) and end states |
 | `../opencode-smoke/llamacpp-q8kxl-32k-launch.json`, `llamacpp-q8kxl-32k-stderr.txt`, `opencode-validation.txt`, `machine-state-20261221-opencode-end.txt` | llama.cpp Q8 OpenCode smoke launch/server log, OpenCode config validation and final machine state |
 | `../cross-engine-eval-...` sibling paths | See repository map in [README.md](../README.md) |
 

@@ -1,0 +1,21 @@
+timestamp=2026-12-21T12:00:27.9853614+07:00
+opencode_config_backup=C:\Users\MSI\.config\opencode\opencode.jsonc.bak-before-nemochonk-256k-mtp-model-20261221
+opencode debug config exit=0
+opencode models: llamacpp-nemochonk/nemochonk-q8kxl-32k, strata-nemochonk/nemochonk-compact-128k, strata-nemochonk/nemochonk-compact-256k, strata-nemochonk/nemochonk-compact-256k-mtp
+opencode reload: Configuration reloaded exit=0
+new_model=strata-nemochonk/nemochonk-compact-256k-mtp; modelID=nemochonk-compact; base body: reasoning_effort low + temperature 0; variants off/low/high/max/greedy all temperature 0
+launcher_profile=256k-mtp maps to strata-nemochonk/nemochonk-compact-256k-mtp (+ #greedy default)
+server_state=running before test (started 11:57:16, pid 28788/engine 50680, Profile 256k-mtp, mtp=1, drafting=True); reused without restart/stop
+baseline_metrics: requests=1 prompt_tokens=16 output_tokens=1 drafts_offered=0 drafts_accepted=0
+direct_new_model_no_variant: opencode run --standalone --auto -m strata-nemochonk/nemochonk-compact-256k-mtp "Reply with exactly: OK" => OK, exit=0, 12.1 s
+direct_main_request: prompt_tokens=24370 output_tokens=36 decode_tok_s=109.8 duration_s=7.4 drafts_offered=32 drafts_accepted=20 engine_generated=36
+direct_helper_request: prompt_tokens=453 output_tokens=76 decode_tok_s=115.5 duration_s=1.5 drafts_offered=73 drafts_accepted=41 engine_generated=76
+metrics_after_direct: requests=3 prompt_tokens=24839 output_tokens=113 drafts_offered=105 drafts_accepted=61
+launcher_ask: .\nemochonk.ps1 ask "Reply with exactly: OK" -Mode 256k-mtp => Asking model strata-nemochonk/nemochonk-compact-256k-mtp#greedy, OK, exit=0, 19.7 s
+ask_main_request: prompt_tokens=24370 output_tokens=36 decode_tok_s=89.1 duration_s=7.4 drafts_offered=28 drafts_accepted=19 engine_generated=36
+ask_helper_request: prompt_tokens=11069 output_tokens=267 decode_tok_s=111.1 duration_s=5.8 drafts_offered=246 drafts_accepted=127 engine_generated=267
+metrics_after_ask: requests=6 prompt_tokens=63308 output_tokens=528 drafts_offered=490 drafts_accepted=263 acceptance_total=0.537
+post_test_extra_request_at_12:00:07: prompt_tokens=12399 output_tokens=61 decode_tok_s=111.0 drafts_offered=48 drafts_accepted=33 (already-running server; not part of this scripted test)
+metrics_saved_snapshot: requests=7 prompt_tokens=75707 output_tokens=589 drafts_offered=538 drafts_accepted=296 acceptance_total=0.550
+vram_after_ask_mib=21241 used / 2898 free
+server_left_running=true (was already running before this update; not stopped by test)
