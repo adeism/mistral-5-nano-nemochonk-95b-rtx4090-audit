@@ -1,0 +1,28 @@
+{
+    "default_generation_settings":  {
+                                        "n_ctx":  32768,
+                                        "params":  {
+                                                       "temperature":  1.0,
+                                                       "top_p":  1.0,
+                                                       "min_p":  0.005,
+                                                       "n_predict":  -1
+                                                   }
+                                    },
+    "total_slots":  1,
+    "model_alias":  "nemochonk-compact",
+    "chat_template":  "{{- bos_token -}}\n{%- set ns = namespace(system_prompt=\"\", reasoning_effort=reasoning_effort | default(\"high\")) -%}\n{%- for msg in messages -%}\n    {%- if msg[\"role\"] == \"system\" -%}\n        {%- if msg[\"content\"] is string -%}\n            {%- set ns.system_prompt = msg[\"content\"] -%}\n        {%- else -%}\n            {%- for part in msg[\"content\"] -%}\n                {%- if part[\"type\"] == \"text\" -%}\n                    {%- set ns.system_prompt = ns.system_prompt + part[\"text\"] -%}\n                {%- endif -%}\n            {%- endfor -%}\n        {%- endif -%}\n    {%- endif -%}\n{%- endfor -%}\n{%- if ns.system_prompt != \"\" -%}\n    {{- \"[SYSTEM_PROMPT]\" + ns.system_prompt + \"[/SYSTEM_PROMPT]\" -}}\n{%- endif -%}\n{%- if tools is defined and tools is not none and tools | length \u003e 0 -%}\n    {{- \"[AVAILABLE_TOOLS]\" + (tools | tojson) + \"[/AVAILABLE_TOOLS]\" -}}\n{%- endif -%}\n{%- if ns.reasoning_effort is not none -%}\n    {{- \u0027[MODEL_SETTINGS]{\"reasoning_effort\": \"\u0027 + ns.reasoning_effort + \u0027\"}[/MODEL_SETTINGS]\u0027 -}}\n{%- endif -%}\n{%- for msg in messages -%}\n    {%- if msg[\"role\"] == \"system\" -%}\n    {%- elif msg[\"role\"] == \"user\" -%}\n        {{- \"[INST]\" -}}\n        {%- if msg[\"content\"] is string -%}\n            {{- msg[\"content\"] -}}\n        {%- else -%}\n            {%- for part in msg[\"content\"] -%}\n                {%- if part[\"type\"] == \"text\" -%}\n                    {{- part[\"text\"] -}}\n                {%- elif part[\"type\"] == \"image\" or part[\"type\"] == \"image_url\" -%}\n                    {{- \"[IMG]\" -}}\n                {%- endif -%}\n            {%- endfor -%}\n        {%- endif -%}\n        {{- \"[/INST]\" -}}\n    {%- elif msg[\"role\"] == \"assistant\" -%}\n        {%- if msg.get(\"reasoning_content\") -%}\n            {{- \"[THINK]\" + msg[\"reasoning_content\"] + \"[/THINK]\" -}}\n        {%- elif msg.get(\"thinking\") -%}\n            {{- \"[THINK]\" + msg[\"thinking\"] + \"[/THINK]\" -}}\n        {%- endif -%}\n        {%- if msg.get(\"content\") is string -%}\n            {{- msg[\"content\"] -}}\n        {%- elif msg.get(\"content\") is iterable -%}\n            {%- for part in msg[\"content\"] -%}\n                {%- if part[\"type\"] == \"thinking\" -%}\n                    {{- \"[THINK]\" + part[\"thinking\"] + \"[/THINK]\" -}}\n                {%- elif part[\"type\"] == \"text\" -%}\n                    {{- part[\"text\"] -}}\n                {%- endif -%}\n            {%- endfor -%}\n        {%- endif -%}\n        {%- if msg.get(\"tool_calls\") -%}\n            {%- for tc in msg[\"tool_calls\"] -%}\n                {%- set fn = tc[\"function\"] if \"function\" in tc else tc -%}\n                {%- set args = fn[\"arguments\"] if fn[\"arguments\"] is string else (fn[\"arguments\"] | tojson) -%}\n                {{- \"[TOOL_CALLS]\" + fn[\"name\"] + \"[ARGS]\" + args -}}\n            {%- endfor -%}\n        {%- endif -%}\n        {{- eos_token -}}\n    {%- elif msg[\"role\"] == \"tool\" -%}\n        {{- \"[TOOL_RESULTS]\" -}}\n        {%- if msg[\"content\"] is string -%}\n            {{- msg[\"content\"] -}}\n        {%- else -%}\n            {{- msg[\"content\"] | tojson -}}\n        {%- endif -%}\n        {{- \"[/TOOL_RESULTS]\" -}}\n    {%- endif -%}\n{%- endfor -%}",
+    "chat_template_caps":  {
+                               "supports_tools":  true,
+                               "supports_tool_calls":  true,
+                               "supports_system_role":  true,
+                               "supports_parallel_tool_calls":  true,
+                               "supports_preserve_reasoning":  true
+                           },
+    "modalities":  {
+                       "vision":  true
+                   },
+    "models_autoload":  true,
+    "is_sleeping":  false,
+    "model_path":  "D:\\Strata0236\\data\\models\\nemochonk\\NemoChonk-Nano-95B-A7B-Compact.strata",
+    "build_info":  "Strata ncx-serve-0"
+}

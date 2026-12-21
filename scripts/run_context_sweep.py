@@ -812,7 +812,7 @@ def run_tier(args, tier, plan, api_key):
         else:
             if attempt == 1 or blocks is None:
                 if fallback_tpc and fallback_tpc > 0:
-                    chars_target = plan["target_prompt_tokens"] / fallback_tpc
+                    chars_target = (plan["target_prompt_tokens"] * args.fallback_scale) / fallback_tpc
                     blocks = estimate_blocks_for_chars(chars_target, tier)
                 else:
                     # crude fallback if calibration sample failed: ~4 chars/token
@@ -1081,7 +1081,7 @@ def dry_run_plan(plan, args, out_dir, stamp):
     print(f"base_url: {args.base_url}")
     print(f"model: {args.model}")
     print(f"reasoning_effort: {args.reasoning_effort}")
-    print(f"fill_ratio: {args.fill_ratio} (band 90-95%)")
+    print(f"fill_ratio: {args.fill_ratio} (band 90-95%) | fallback_scale: {args.fallback_scale}")
     print(f"reserve_tokens: {args.reserve_tokens}")
     print(f"max_tokens: {args.max_tokens}")
     print(f"decode_tokens: {args.decode_tokens}")
@@ -1131,6 +1131,10 @@ def main():
     ap.add_argument("--fill-ratio", type=float, default=0.92,
                     help="target fill ratio of tier (default 0.92; target clamped to 90-95%% band "
                          "unless reserve_tokens forces a lower target)")
+    ap.add_argument("--fallback-scale", type=float, default=1.0,
+                    help="multiplier on the usage-fallback char estimate only (default 1.0; use e.g. "
+                         "1.059 for Strata where no /tokenize endpoint exists and attempts under-shoot "
+                         "by about 5.6%%; the accepted actual prompt_tokens still must land in band)")
     ap.add_argument("--reserve-tokens", type=int, default=2048,
                     help="reserve headroom so prompt_tokens + max_tokens <= tier (default 2048)")
     ap.add_argument("--max-tokens", type=int, default=1024,
@@ -1177,6 +1181,8 @@ def main():
         ap.error("tiers must be positive integers")
     if not (0.90 <= args.fill_ratio <= 0.95):
         ap.error("--fill-ratio must be within 0.90-0.95 for calibrated 90-95% fill")
+    if not (0.5 <= args.fallback_scale <= 1.2):
+        ap.error("--fallback-scale must be within 0.5-1.2")
     if args.reserve_tokens < 0:
         ap.error("--reserve-tokens must be >= 0")
     if args.reserve_tokens < args.max_tokens:
@@ -1209,6 +1215,7 @@ def main():
             "tiers": tiers,
             "full_ladder": bool(args.full_ladder),
             "fill_ratio": args.fill_ratio,
+            "fallback_scale": args.fallback_scale,
             "fill_band": [0.90, 0.95],
             "reserve_tokens": args.reserve_tokens,
             "max_tokens": args.max_tokens,

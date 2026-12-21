@@ -1,10 +1,12 @@
 # Engine & Option Comparison Matrix — Mistral 5 Nano (NemoChonk Nano 95B-A7B Preview) on RTX 4090 (24 GB)
 
 This reference separates **local measurements in this repository** from
-**upstream claims** and explicit **`TBD (Not Run)`** cells. Only upstream
-**llama.cpp b13559** was executed locally; other engines, the Unsloth
-llama.cpp fork, Unsloth Desktop, native vLLM/Mistral, and optional MTP or
-other quantizations were not tested here.
+**upstream claims** and explicit **`TBD (Not Run)`** cells. Executed locally:
+upstream **llama.cpp b13559** with Unsloth **`UD-Q8_K_XL`**, and **Strata
+0.2.36 / `strata-nemochonk` 0.1.88** with its own **Compact `.strata` pack**
+(requantized; §2.2). The Unsloth llama.cpp fork, Unsloth Desktop, native
+vLLM/Mistral, Basalt, Ultra `.strata`, DMTP-5 and other quantizations were
+not tested here.
 
 Sources:
 
@@ -17,7 +19,10 @@ Sources:
   (NemoChonk Nano/Flash support, merged 2026-12-17) and
   [#35052](https://github.com/ggml-org/llama.cpp/pull/35052) (built-in MTP,
   merged 2026-12-18)
-- Raw evidence: `results/nemochonk-2026-12/llamacpp/`
+- Raw evidence (llama.cpp): `results/nemochonk-2026-12/llamacpp/`
+- [Strata 0.2.36 check and Compact pack test](strata-0.2.36.md); raw evidence:
+  `results/nemochonk-2026-12/strata-0.2.36/`; upstream release notes:
+  <https://github.com/Niko1221/Strata/releases/tag/v0.2.36> (not local proof)
 - Sibling audits on the same RTX 4090: [Muse Glimmer 1.5 30B](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit),
   [Qwen4-35B-A3B](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit),
   [DeepSeek-V4.1-Flash-1214](https://github.com/adeism/deepseek-v4.1-flash-1214-rtx4090-audit)
@@ -26,30 +31,23 @@ Sources:
 
 ## 1. Support and Readiness Matrix
 
-| Dimension | `llama.cpp` b13559 (this repo) | Unsloth llama.cpp fork | Unsloth Desktop / native vLLM | Other local engines (Strata/Basalt) |
+| Dimension | `llama.cpp` b13559 (this repo) | Unsloth llama.cpp fork | Unsloth Desktop / native vLLM | Other local engines (Strata 0.2.36 live; Basalt not tested) |
 |---|---|---|---|---|
-| **Upstream support** | Upstream official release **b13559** (`1.2.0-dev`, commit `6a72ead81`, Clang 22.1.8, Windows x86_64 CUDA 12.4) includes NemoChonk architecture support via merged PR #35028 (2026-12-17); built-in MTP via PR #35052 (2026-12-18). | Unsloth model card says their fork's chat-template changes fix template parity from 292/301 to 301/301 against `mistral_common`; **not independently verified here**. | Upstream guide lists Unsloth Desktop and standard llama.cpp; model card lists H100/H200 (FP8) as reference hardware and claims **172 tok/s on RTX 5090** in Unsloth Desktop. **Upstream claim, not local**. | **`TBD (Not Run)`** — not tested; no claim of support. |
-| **Model format / quant tested** | Unsloth `UD-Q8_K_XL` 2 shards: 49,963,182,176 + 8,061,577,568 bytes = **58,024,759,744 bytes (54.04 GiB / 58.02 GB decimal)**; MXFP4 experts kept + BF16 non-expert; plus `mmproj-BF16.gguf` 3,375,479,264 bytes. | `TBD (Not Run)` | Upstream lists Q2/Q3/Q4/Q8 table: `UD-Q8_K_XL` 58.02 GB lossless, memory 64 GB+; **upstream estimate only**. | `TBD (Not Run)` |
-| **Native runtime on 24 GB RTX 4090 + 128 GB RAM** | **Measured** with routed experts kept on CPU (`--n-cpu-moe 999`) and non-expert weights + BF16 mmproj on GPU; see §2. | `TBD (Not Run)` | Upstream does not publish RTX 4090 24 GB numbers; **not measured here**. | `TBD (Not Run)` |
-| **Vision (`mmproj`) support** | **Yes, measured locally:** `mmproj-BF16.gguf` on CUDA0 (`/props` reports vision=true and video=true; video not tested). Synthetic PNG QA **4/4** (code `48217`, red circle, blue square, green triangle) with 817 prompt tokens, 45 completion tokens, 9.234 s TTFT, 10.812 s wall. Warmup warns of an unsupported CUDA mmproj op (`IM2COL` f32) and suboptimal projector performance; image tokens are capped at 2,116 by default. | `TBD (Not Run)` | Upstream says text + image input supported; model card lists multimodal text+image. | `TBD (Not Run)` |
-| **Reasoning effort** | Template supports `low`/`high`/`max` via `chat_template_kwargs.reasoning_effort`; six-problem suite **6/6** at all three arms when given enough output budget: `low` 631 completion tokens / 30.735 s, `high` 1,473 / 58.578 s, `max` 2,424 / 92.954 s (max run with 4,096 cap; a 2,048 cap truncated `max` mid-reasoning). Identity observed low `"I’m an AI assistant, but I don’t have reliable information about my specific model name or developer."`, max `"I’m an AI assistant developed by Mistral, with no specific model name provided."` | `TBD (Not Run)` | Upstream: low/high(default)/max. | `TBD (Not Run)` |
-| **Tool calling** | **Yes, measured 2/2:** one turn called `get_weather({"city":"Tokyo","unit":"celsius"})` and `read_file({"path":"README.md"})`; 201 prompt / 67 completion tokens, 4.078 s TTFT, 25.89 tok/s decode, 6.594 s wall, finish `tool_calls`. The embedded template advertises parallel tool calls and typed content. | `TBD (Not Run)` | Upstream says supports tool calling. | `TBD (Not Run)` |
-| **MTP / speculative decoding** | **Not tested.** `UD-Q8_K_XL` shards contain no MTP tensors; optional separate MTP GGUFs listed upstream (Q8_0 3.53 GB / BF16 5.11 GB). Built-in MTP support exists in b13559 per PR #35052. | `TBD (Not Run)` | Upstream lists optional MTP files for speculative decoding; not measured here. | `TBD (Not Run)` |
-| **Context** | Trained 1,048,576. 32,768 configured for baseline eval/probes and
-  calibrated **4K** (2,054 actual, 50.15% reserve-clamped) + **32K** (30,160
-  actual, 92.04%) sweep rows; both pass the 3-depth 10/50/90% needle gate with
-  `cache_n=0` on cold prompts: 4K cold prefill 14.84 tok/s (TTFT 138.453 s,
-  page-in), filled decode 21.39, warm +877 TTFT 8.172 s; 32K cold prefill
-  178.37 tok/s (TTFT 169.188 s), filled decode 25.58, warm +861 TTFT 5.484 s;
-  VRAM peak/min free 16,769/7,370 MiB. Configured 262,144 verbose server
-  loaded (27.99 s, VRAM 16,736/7,403 MiB) but **64K / 128K / 256K and 1M
-  `TBD (Not Run)`** (cached prefill ~178 tok/s alone implies ~23 min for 256K;
-  see [full audit](../full-audit.md)). | `TBD (Not Run)` | Upstream lists 1,048,576 max context; not independently verified. | `TBD (Not Run)` |
-| **License** | Mistral 5 Ecosystem Open-Weight License (Mistral/NVIDIA; weights not redistributed). Repository code MIT / reports CC BY 4.0. | Same model license; fork code under its own license. | Same model license. | `TBD (Not Run)` |
+| **Upstream support** | Upstream official release **b13559** (`1.2.0-dev`, commit `6a72ead81`, Clang 22.1.8, Windows x86_64 CUDA 12.4) includes NemoChonk architecture support via merged PR #35028 (2026-12-17); built-in MTP via PR #35052 (2026-12-18). | Unsloth model card says their fork's chat-template changes fix template parity from 292/301 to 301/301 against `mistral_common`; **not independently verified here**. | Upstream guide lists Unsloth Desktop and standard llama.cpp; model card lists H100/H200 (FP8) as reference hardware and claims **172 tok/s on RTX 5090** in Unsloth Desktop. **Upstream claim, not local**. | **Strata 0.2.36** (`strata-nemochonk` **0.1.88**) has a NemoChonk engine but **rejects community/Unsloth GGUF**, including `UD-Q8_K_XL`, with an explicit error; it reads only Strata `.strata` packs (`Compact` 35.53 GiB / `Ultra` 47.22 GiB). `strata scan` reads `arch=nemochonk`, `quant=38`, `complete`, `custom=true`; `launch --model-path` exits 5. Raw: `scan-q8kxl-*`, `launch-q8kxl-*`. |
+| **Model format / quant tested** | Unsloth `UD-Q8_K_XL` 2 shards: 49,963,182,176 + 8,061,577,568 bytes = **58,024,759,744 bytes (54.04 GiB / 58.02 GB decimal)**; MXFP4 experts kept + BF16 non-expert; plus `mmproj-BF16.gguf` 3,375,479,264 bytes. | `TBD (Not Run)` | Upstream lists Q2/Q3/Q4/Q8 table: `UD-Q8_K_XL` 58.02 GB lossless, memory 64 GB+; **upstream estimate only**. | Strata-native requantized packs: **Compact** `NemoChonk-Nano-95B-A7B-Compact.strata` 38,153,666,560 bytes (35.53 GiB; part of experts recoded to 3/2 bits) + **Vision** 1,742,110,720 bytes (1.62 GiB) downloaded and tested on CPU; DMTP5 (1,075,544,064 bytes) not downloaded; Ultra 50,699,124,736 bytes (47.22 GiB) not tested. Not the Unsloth `UD-Q8_K_XL` weights. |
+| **Native runtime on 24 GB RTX 4090 + 128 GB RAM** | **Measured** with routed experts kept on CPU (`--n-cpu-moe 999`) and non-expert weights + BF16 mmproj on GPU; see §2. | `TBD (Not Run)` | Upstream does not publish RTX 4090 24 GB numbers; **not measured here**. | **Measured:** Strata 0.2.36 + `strata-nemochonk` 0.1.88, Compact 32K configured: load 17.2 s, VRAM 23,535 used / 604 free MiB; eval **5/5**, decode **90.13 tok/s** mean (3 x 1,024); tool 2/2; CPU vision 4/4; six-problem low/high 6/6, **max 5/6 (`D=1060`)**. No controlled A/B vs llama.cpp Q8 (different pack/quant). |
+| **Vision (`mmproj`) support** | **Yes, measured locally:** `mmproj-BF16.gguf` on CUDA0 (`/props` reports vision=true and video=true; video not tested). Synthetic PNG QA **4/4** (code `48217`, red circle, blue square, green triangle) with 817 prompt tokens, 45 completion tokens, 9.234 s TTFT, 10.812 s wall. Warmup warns of an unsupported CUDA mmproj op (`IM2COL` f32) and suboptimal projector performance; image tokens are capped at 2,116 by default. | `TBD (Not Run)` | Upstream says text + image input supported; model card lists multimodal text+image. | **Yes via Strata Vision shard on CPU** (`--vision cpu`; engine log 1.75 GiB RAM, VRAM 0): synthetic PNG QA **4/4** (`48217`, circle/square/triangle), 817 prompt / 60 completion, 87.9 tok/s decode, **12.047 s TTFT / 12.719 s wall**. Upstream `--vision-mode auto` would use GPU on 24 GB; not tested here. Video not tested. |
+| **Reasoning effort** | Template supports `low`/`high`/`max` via `chat_template_kwargs.reasoning_effort`; six-problem suite **6/6** at all three arms when given enough output budget: `low` 631 completion tokens / 30.735 s, `high` 1,473 / 58.578 s, `max` 2,424 / 92.954 s (max run with 4,096 cap; a 2,048 cap truncated `max` mid-reasoning). Identity observed low `"I’m an AI assistant, but I don’t have reliable information about my specific model name or developer."`, max `"I’m an AI assistant developed by Mistral, with no specific model name provided."` | `TBD (Not Run)` | Upstream: low/high(default)/max. | Strata API accepts top-level `reasoning_effort`: `low`/`high` 6/6; `max` **5/6** (`D=1060` vs expected `385`, JSON valid, finish `stop`; 1,590 completion tokens, 16.890 s). `off`/`none` supported by engine alias table but not tested. Reasons/effort names low/high/max match the model template. |
+| **Tool calling** | **Yes, measured 2/2:** one turn called `get_weather({"city":"Tokyo","unit":"celsius"})` and `read_file({"path":"README.md"})`; 201 prompt / 67 completion tokens, 4.078 s TTFT, 25.89 tok/s decode, 6.594 s wall, finish `tool_calls`. The embedded template advertises parallel tool calls and typed content. | `TBD (Not Run)` | Upstream says supports tool calling. | **Yes, measured 2/2:** one turn called `get_weather({"city":"Tokyo","unit":"celsius"})` and `read_file({"path":"README.md"})`; 201 prompt / 92 completion, TTFT 0.500 s, 83.8 tok/s decode, 1.578 s wall, finish `tool_calls`. `/props` advertises tools and parallel tool calls. |
+| **MTP / speculative decoding** | **Not tested.** `UD-Q8_K_XL` shards contain no MTP tensors; optional separate MTP GGUFs listed upstream (Q8_0 3.53 GB / BF16 5.11 GB). Built-in MTP support exists in b13559 per PR #35052. | `TBD (Not Run)` | Upstream lists optional MTP files for speculative decoding; not measured here. | **DMTP-5 not tested:** launch reported `drafting=off` for this setup; metrics `mtp=0`, `drafting=off`; request timings `draft_n=0`. Engine log prints internal `serve: speculative decode on` and `spec ... lookup` lines, which are not a DMTP-5 test. DMTP5 shard (1.00 GiB) not downloaded. Upstream 0.2.36 claims RTX 4090 Compact 128K writing 114.84 plain / 210.3 DMTP-5 (Linux, CUDA 12.8); not reproduced. |
+| **Context** | Trained 1,048,576. 32,768 configured for baseline eval/probes and calibrated **4K** (2,054 actual, 50.15% reserve-clamped) + **32K** (30,160 actual, 92.04%) sweep rows; both pass the 3-depth 10/50/90% needle gate with `cache_n=0` on cold prompts: 4K cold prefill 14.84 tok/s (TTFT 138.453 s, page-in), filled decode 21.39, warm +877 TTFT 8.172 s; 32K cold prefill 178.37 tok/s (TTFT 169.188 s), filled decode 25.58, warm +861 TTFT 5.484 s; VRAM peak/min free 16,769/7,370 MiB. Configured 262,144 verbose server loaded (27.99 s, VRAM 16,736/7,403 MiB) but **64K / 128K / 256K and 1M `TBD (Not Run)`** on llama.cpp (cached prefill ~178 tok/s alone implies ~23 min for 256K; see [full audit](../full-audit.md)). | `TBD (Not Run)` | Upstream lists 1,048,576 max context; not independently verified. | Compact 32,768 configured eval/probes and 262,144 configured sweep server: calibrated **4K/32K/64K pass** 3-depth needle - actual prompts **2,053** (50.12% reserve-clamped), **30,127** (91.94%), **60,259** (91.95%); cold prefill **3,696.4 / 4,753.7 / 363.4 tok/s** (TTFT 0.609 / 6.516 / 166.297 s); filled decode **91.5 / 90.5 / 49.9 tok/s**; warm append TTFT **0.719 / 0.687 / 9.969 s**; VRAM peak/min free 23,867 / 272 MiB. **128K attempt incomplete; 256K not completed; 1M untested** (`TBD (Not Completed)`). 64K attempt 2 showed a long-prompt slowdown (pp-pool PCIe 1.18 GiB/s); not extrapolated. See [strata-0.2.36.md](strata-0.2.36.md). |
+| **License** | Mistral 5 Ecosystem Open-Weight License (Mistral/NVIDIA; weights not redistributed). Repository code MIT / reports CC BY 4.0. | Same model license; fork code under its own license. | Same model license. | Mistral 5 Ecosystem Open-Weight License applies to the model and Strata packs; Strata terminal/engine software has its own license; weights not redistributed here. Full live results in [strata-0.2.36.md](strata-0.2.36.md). |
 
 ---
 
-## 2. Local Measurements (llama.cpp b13559, UD-Q8_K_XL)
+## 2. Local Measurements
+
+### 2.1 llama.cpp b13559 + `UD-Q8_K_XL` (this audit baseline)
 
 All rows below are local measurements on the reference RTX 4090 24 GB +
 128 GB machine (Windows 11, driver 616.92, i9-13900K, RAM at 4000 MT/s, with
@@ -71,6 +69,28 @@ cross-engine A/B; upstream Unsloth claims are listed separately in §3.
 | Memory / caveats | Before load: 93,296 MiB RAM used / 37,468 MiB free (Kiri 54.29 GiB WS). During tests free physical RAM dipped to ~8.7 GiB, later ~1.3 GiB, and Windows `AvailableMBytes` ~490–500 MiB; llama-server working set reached ~50.9 GiB. `load_mode=auto` warned CPU tensor overrides with mmap are slower than `--load-mode none` (pinned variant not tested). |
 
 ---
+
+### 2.2 Strata 0.2.36 + Compact `.strata` pack (separate pack/quant — **not** controlled A/B)
+
+Tested 2026-12-21 in isolated `D:\Strata0236` (Strata **v0.2.36**, terminal
+build **0.1.87**, `strata-nemochonk` **0.1.88** Windows CUDA 13) on the same
+RTX 4090 24 GB + 128 GB machine; port 18096, API key `local`, `--parallel 1`,
+`--tune skip`, `--vision cpu`. **Compact is a different, Strata-requantized
+pack (35.53 GiB)**, not the Unsloth `UD-Q8_K_XL`; treat all comparisons with
+§2 as cross-pack/cross-engine indicative only. Full detail:
+[strata-0.2.36.md](strata-0.2.36.md); raw evidence:
+`results/nemochonk-2026-12/strata-0.2.36/`.
+
+| Dimension | Measured result (Strata 0.2.36 Compact) |
+|---|---|
+| GGUF compatibility | `strata scan` reads `UD-Q8_K_XL` metadata (`nemochonk`, quant 38) but `launch --model-path` **refuses**: engine reads `.strata` packs only. No Q8 GGUF result on Strata. |
+| Load / placement (32K) | Load 17.2 s; plan `context 0.78 + trunk 4.33 + state 0.04 + scratch 2.29 + experts 15.46 (pool 4967) = 22.90 GiB of 23.28 GiB`; **6,738 hot expert slots**, **pinned RAM 30.48 GiB** + pageable 0.24 GiB; vision CPU 1.75 GiB RAM. `nvidia-smi`: **23,535 used / 604 free MiB**. |
+| Correctness gate (`low`, top-level effort, max 1024) | **5/5 pass**: identity `"I’m an AI assistant, but I don’t have reliable details about my specific model or developer."`; `17x23=391`; strict JSON valid 3 objects exact keys; `is_prime` **6/6**; decode passed. All `cache_n=0`. |
+| Decode 3 x 1,024 tokens | **90.6 / 89.7 / 90.1 tok/s** (mean **90.13**, sample SD 0.45), walls 11.578 / 11.657 / 11.656 s, finish `length`; 3.54x llama.cpp Q8 mean cross-pack. |
+| Six-problem reasoning | **6/6** at `low` (1,298 completion, 14.484 s) and `high` (1,589, 17.157 s); **5/6** at `max` (1,590, 16.890 s; `D=1060` wrong, JSON valid, `stop`). |
+| Tool calling / vision | Tools **2/2** (1.578 s); synthetic PNG vision **4/4** on **CPU** encoder (12.719 s; 12.047 s TTFT; 817 prompt / 60 completion). |
+| Context sweep (262,144 configured) | **4K:** 2,053 actual / 50.12% (reserve-clamped; 2 calibration attempts), prefill **3,696.4 tok/s** TTFT 0.609 s, filled decode **91.5**, warm +1,006 TTFT 0.719 s, 3-depth pass, VRAM 23,500 / 639 MiB. **32K:** 30,127 / 91.94%, prefill **4,753.7 tok/s** TTFT 6.516 s, filled decode **90.5**, warm +995 TTFT 0.687 s, pass, VRAM 23,772 / 367 MiB. **64K:** 60,259 / 91.95%, prefill **363.4 tok/s** TTFT 166.297 s (attempt 1 at 56,937 tokens was fast: TTFT 18.219 s; attempt 2 slow), filled decode **49.9**, warm +982 TTFT 9.969 s, pass, VRAM 23,867 / 272 MiB. **128K attempt stopped/incomplete; 256K not completed; 1M not tested.** |
+| Caveats | Long-prompt slowdown at 64K+ (pp-pool PCIe 15.75–16.01 GiB/s at 28–30K, 10.29 at 56,937, **1.18 GiB/s** at 60,259). Same-server 128K calibration reached 113,745 tokens at **0.30 GiB/s** (135.30 s) and was stopped; fresh-server 128K attempt with `--fallback-scale 1.059` landed at 120,443 tokens, logged **1.24 GiB/s** at 67.07 s, and was stopped while reading (12,288 read at 46.7 s, 238–325 tok/s mean). **256K was never requested.** Immediate `--restart` failed pinned-RAM allocation (`resource already mapped`); a full stop + fresh launch succeeded. `--kv q8_0` is ignored for `.strata` packs (engine logged `kv=bf16`). DMTP-5 not tested (drafting off; not downloaded). |
 
 ## 3. Upstream Claims vs Local Evidence
 

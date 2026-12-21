@@ -1,0 +1,12 @@
+Engines on this computer (2.4 GB in total)
+
+Qwen and other models
+
+NemoChonk-Nano-95B-A7B
+  0.1.88         682 MB  cuda-cuda13   in use, newest
+
+Qwen4-35B-A3B
+  0.1.83         800 MB  cuda-cuda13   in use, newest
+  0.1.74         931 MB  cuda-cuda13
+
+`strata components use <version>` switches, `strata components remove <version>` deletes. Nothing was changed.

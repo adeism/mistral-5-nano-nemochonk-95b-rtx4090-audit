@@ -1,0 +1,625 @@
+{
+  "engine": "strata-0.2.36-compact",
+  "base_url": "http://127.0.0.1:18096",
+  "model": "nemochonk-compact",
+  "timestamp": "2026-12-21T08:07:09+07:00",
+  "metrics": {
+    "all_checks_passed": true,
+    "decode_runs": 3,
+    "decode_tok_s": {
+      "mean": 90.13,
+      "min": 89.7,
+      "max": 90.6,
+      "values": [
+        90.6,
+        89.7,
+        90.1
+      ]
+    },
+    "decode_wall_s": {
+      "mean": 11.63,
+      "min": 11.58,
+      "max": 11.66,
+      "values": [
+        11.578,
+        11.657,
+        11.656
+      ]
+    },
+    "probe_walls_s": {
+      "identity": 3.5,
+      "reasoning_17x23": 0.547,
+      "strict_json": 3.453,
+      "is_prime": 3.781
+    },
+    "sampling": {
+      "temperature_identity": 0.0,
+      "temperature_other_probes_and_decode": 1.0,
+      "top_p": 1.0,
+      "top_k": 0,
+      "min_p": 0.005,
+      "seed": 42,
+      "reasoning_effort": "low",
+      "effort_style": "top-level",
+      "max_tokens": 1024,
+      "cache_prompt": false
+    },
+    "protocol": {
+      "transport": "SSE stream=true with stream_options.include_usage; JSON fallback",
+      "content_fields": [
+        "message.content",
+        "message.reasoning_content / reasoning"
+      ],
+      "is_prime_cases": 6,
+      "identity_special_token_pattern": "<\\|[^|>\\n]{1,64}\\|>|<｜[^｜>\\n]{1,64}｜>|\\[/?INST\\]|<<?/?SYS>>|</?s>"
+    }
+  },
+  "checks": {
+    "identity": {
+      "passed": true,
+      "ok": true,
+      "observed_content": "I’m an AI assistant, but I don’t have reliable details about my specific model or developer.",
+      "special_token_leak": false,
+      "special_token_matches": [],
+      "mentions_mistral": false,
+      "mentions_nemo": false,
+      "mentions_claude": false,
+      "finish_reason": "stop",
+      "error": "",
+      "note": "No exact phrase is required; pass = response OK, non-empty content, and no special-token/template artifact leakage in content."
+    },
+    "reasoning_17x23": {
+      "passed": true,
+      "ok": true,
+      "expected": 391,
+      "observed_content": "391",
+      "reasoning_chars": 92,
+      "completion_tokens": 28,
+      "finish_reason": "stop",
+      "error": ""
+    },
+    "strict_json": {
+      "passed": true,
+      "ok": true,
+      "valid_schema": true,
+      "parse_error": "",
+      "observed_content": "[\n  {\n    \"city\": \"Tokyo\",\n    \"country\": \"Japan\",\n    \"population_millions\": 37.4,\n    \"timezone\": \"Asia/Tokyo\"\n  },\n  {\n    \"city\": \"Lima\",\n    \"country\": \"Peru\",\n    \"population_millions\": 10.8,\n    \"timezone\": \"America/Lima\"\n  },\n  {\n    \"city\": \"Cairo\",\n    \"country\": \"Egypt\",\n    \"population_millions\": 10.2,\n    \"timezone\": \"Africa/Cairo\"\n  }\n]",
+      "parsed": [
+        {
+          "city": "Tokyo",
+          "country": "Japan",
+          "population_millions": 37.4,
+          "timezone": "Asia/Tokyo"
+        },
+        {
+          "city": "Lima",
+          "country": "Peru",
+          "population_millions": 10.8,
+          "timezone": "America/Lima"
+        },
+        {
+          "city": "Cairo",
+          "country": "Egypt",
+          "population_millions": 10.2,
+          "timezone": "Africa/Cairo"
+        }
+      ],
+      "finish_reason": "stop",
+      "error": "",
+      "expected_keys": [
+        "city",
+        "country",
+        "population_millions",
+        "timezone"
+      ],
+      "expected_count": 3
+    },
+    "is_prime": {
+      "passed": true,
+      "ok": true,
+      "observed_content": "def is_prime(n):\n    if n < 2:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    i = 3\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 2\n    return True",
+      "finish_reason": "stop",
+      "error": "",
+      "cases": [
+        {
+          "n": 1,
+          "want": false
+        },
+        {
+          "n": 2,
+          "want": true
+        },
+        {
+          "n": 17,
+          "want": true
+        },
+        {
+          "n": 21,
+          "want": false
+        },
+        {
+          "n": 97,
+          "want": true
+        },
+        {
+          "n": 100,
+          "want": false
+        }
+      ],
+      "execution": {
+        "fenced": false,
+        "code_chars": 237,
+        "passed": 6,
+        "of": 6,
+        "stdout": "[{\"n\": 1, \"want\": false, \"got\": false, \"ok\": true}, {\"n\": 2, \"want\": true, \"got\": true, \"ok\": true}, {\"n\": 17, \"want\": true, \"got\": true, \"ok\": true}, {\"n\": 21, \"want\": false, \"got\": false, \"ok\": true}, {\"n\": 97, \"want\": true, \"got\": true, \"ok\": true}, {\"n\": 100, \"want\": false, \"got\": false, \"ok\": true}]",
+        "stderr": "",
+        "returncode": 0,
+        "compile_or_test_error": "",
+        "results": [
+          {
+            "n": 1,
+            "want": false,
+            "got": false,
+            "ok": true
+          },
+          {
+            "n": 2,
+            "want": true,
+            "got": true,
+            "ok": true
+          },
+          {
+            "n": 17,
+            "want": true,
+            "got": true,
+            "ok": true
+          },
+          {
+            "n": 21,
+            "want": false,
+            "got": false,
+            "ok": true
+          },
+          {
+            "n": 97,
+            "want": true,
+            "got": true,
+            "ok": true
+          },
+          {
+            "n": 100,
+            "want": false,
+            "got": false,
+            "ok": true
+          }
+        ]
+      }
+    },
+    "decode_baseline": {
+      "passed": true,
+      "runs": 3,
+      "requested_runs": 3,
+      "max_tokens": 1024,
+      "decode_tok_s": {
+        "mean": 90.13,
+        "min": 89.7,
+        "max": 90.6,
+        "values": [
+          90.6,
+          89.7,
+          90.1
+        ]
+      },
+      "wall_s": {
+        "mean": 11.63,
+        "min": 11.58,
+        "max": 11.66,
+        "values": [
+          11.578,
+          11.657,
+          11.656
+        ]
+      },
+      "detail": [
+        {
+          "run": 1,
+          "nonce": "214842a47924",
+          "ok": true,
+          "error": "",
+          "wall_s": 11.578,
+          "ttft_s": 0.36,
+          "prompt_tokens": 56,
+          "completion_tokens": 1024,
+          "reasoning_tokens": 527,
+          "finish_reason": "length",
+          "prefill_tok_s": 157.7,
+          "decode_tok_s": 90.6,
+          "server_decode_tok_s": 90.6,
+          "client_decode_tok_s": 91.19
+        },
+        {
+          "run": 2,
+          "nonce": "8277aa40a6b6",
+          "ok": true,
+          "error": "",
+          "wall_s": 11.657,
+          "ttft_s": 0.313,
+          "prompt_tokens": 59,
+          "completion_tokens": 1024,
+          "reasoning_tokens": 527,
+          "finish_reason": "length",
+          "prefill_tok_s": 170.3,
+          "decode_tok_s": 89.7,
+          "server_decode_tok_s": 89.7,
+          "client_decode_tok_s": 90.18
+        },
+        {
+          "run": 3,
+          "nonce": "c82bcea47cae",
+          "ok": true,
+          "error": "",
+          "wall_s": 11.656,
+          "ttft_s": 0.39,
+          "prompt_tokens": 56,
+          "completion_tokens": 1024,
+          "reasoning_tokens": 527,
+          "finish_reason": "length",
+          "prefill_tok_s": 140.3,
+          "decode_tok_s": 90.1,
+          "server_decode_tok_s": 90.1,
+          "client_decode_tok_s": 90.8
+        }
+      ]
+    }
+  },
+  "raw_timings": [
+    {
+      "request": "identity",
+      "ok": true,
+      "http_status": 200,
+      "error": "",
+      "finish_reason": "stop",
+      "wall_s": 3.5,
+      "ttft_s": 0.516,
+      "prompt_tokens": 30,
+      "completion_tokens": 349,
+      "reasoning_tokens": 327,
+      "server_prefill_tok_s": 62.1,
+      "server_decode_tok_s": 116.8,
+      "client_prefill_tok_s": 58.14,
+      "client_decode_tok_s": 116.62,
+      "prefill_tok_s": 62.1,
+      "decode_tok_s": 116.8,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 30,
+        "prompt_ms": 483.2,
+        "prompt_per_token_ms": 16.108,
+        "prompt_per_second": 62.1,
+        "predicted_n": 349,
+        "predicted_ms": 2987.4,
+        "predicted_per_token_ms": 8.56,
+        "predicted_per_second": 116.8,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      },
+      "usage": {
+        "prompt_tokens": 30,
+        "completion_tokens": 349,
+        "total_tokens": 379,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 327
+        },
+        "service_tier": "standard"
+      },
+      "content_chars": 92,
+      "reasoning_chars": 1544,
+      "content_preview": "I’m an AI assistant, but I don’t have reliable details about my specific model or developer.",
+      "reasoning_preview": "re an AI assistant accessed via an API.\" No developer. I should not claim to be a specific model. Honest response: \"I'm an AI assistant, but I don't have reliable information about my specific model or developer.\" That's one sentence, short. Does it satisfy? It answers limitation. Could be perceived unhelpful but truthful. Should have one short sentence only. Respond exactly that. Ensure no extra.",
+      "content_sha256": "314ee444ab9f5e21f520f044653a99b62c9c7a92020fda8006fa9ca51ea39bcc"
+    },
+    {
+      "request": "reasoning_17x23",
+      "ok": true,
+      "http_status": 200,
+      "error": "",
+      "finish_reason": "stop",
+      "wall_s": 0.547,
+      "ttft_s": 0.219,
+      "prompt_tokens": 33,
+      "completion_tokens": 28,
+      "reasoning_tokens": 25,
+      "server_prefill_tok_s": 202.5,
+      "server_decode_tok_s": 84.3,
+      "client_prefill_tok_s": 150.68,
+      "client_decode_tok_s": 82.32,
+      "prefill_tok_s": 202.5,
+      "decode_tok_s": 84.3,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 33,
+        "prompt_ms": 162.9,
+        "prompt_per_token_ms": 4.938,
+        "prompt_per_second": 202.5,
+        "predicted_n": 28,
+        "predicted_ms": 332.2,
+        "predicted_per_token_ms": 11.865,
+        "predicted_per_second": 84.3,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      },
+      "usage": {
+        "prompt_tokens": 33,
+        "completion_tokens": 28,
+        "total_tokens": 61,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 25
+        },
+        "service_tier": "standard"
+      },
+      "content_chars": 3,
+      "reasoning_chars": 92,
+      "content_preview": "391",
+      "reasoning_preview": "I'll respond only final number. 17*23=391. Perhaps brief thought internal done. Respond 391.",
+      "content_sha256": "a934c244755c66aebb0d6f9f5687038ffae8f00b00b28b4e17521016393f38b9"
+    },
+    {
+      "request": "strict_json",
+      "ok": true,
+      "http_status": 200,
+      "error": "",
+      "finish_reason": "stop",
+      "wall_s": 3.453,
+      "ttft_s": 0.297,
+      "prompt_tokens": 82,
+      "completion_tokens": 279,
+      "reasoning_tokens": 150,
+      "server_prefill_tok_s": 328.3,
+      "server_decode_tok_s": 88.7,
+      "client_prefill_tok_s": 276.09,
+      "client_decode_tok_s": 88.09,
+      "prefill_tok_s": 328.3,
+      "decode_tok_s": 88.7,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 82,
+        "prompt_ms": 249.7,
+        "prompt_per_token_ms": 3.046,
+        "prompt_per_second": 328.3,
+        "predicted_n": 279,
+        "predicted_ms": 3144.6,
+        "predicted_per_token_ms": 11.271,
+        "predicted_per_second": 88.7,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      },
+      "usage": {
+        "prompt_tokens": 82,
+        "completion_tokens": 279,
+        "total_tokens": 361,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 150
+        },
+        "service_tier": "standard"
+      },
+      "content_chars": 352,
+      "reasoning_chars": 594,
+      "content_preview": "[\n  {\n    \"city\": \"Tokyo\",\n    \"country\": \"Japan\",\n    \"population_millions\": 37.4,\n    \"timezone\": \"Asia/Tokyo\"\n  },\n  {\n    \"city\": \"Lima\",\n    \"country\": \"Peru\",\n    \"population_millions\": 10.8,\n    \"timezone\": \"America/Lima\"\n  },\n  {\n    \"city\": \"Cairo\",\n    \"country\": \"Egypt\",\n    \"population_millions\": 10.2,\n    \"timezone\": \"Africa/Cairo\"\n  }\n]",
+      "reasoning_preview": "lues and timezones. Tokyo Japan population millions perhaps 37.4 metro or 13.96 city. Lima Peru 10.8 metro or 9.4 city. Cairo Egypt 10.2 metro or 9.5 city. Timezone strings likely Asia/Tokyo, America/Lima, Africa/Cairo. Required: no extra. I can choose approximate urban metropolitan populations. Tokyo 37.4, Lima 10.8, Cairo 10.2. Is there any issue current date? No. Use numbers. Ensure valid JSON.",
+      "content_sha256": "2502073cc7ae271ffcaffc0f128f5306d940658806c5962b7f1416c69fb5d026"
+    },
+    {
+      "request": "is_prime",
+      "ok": true,
+      "http_status": 200,
+      "error": "",
+      "finish_reason": "stop",
+      "wall_s": 3.781,
+      "ttft_s": 0.281,
+      "prompt_tokens": 52,
+      "completion_tokens": 318,
+      "reasoning_tokens": 239,
+      "server_prefill_tok_s": 232.2,
+      "server_decode_tok_s": 90.6,
+      "client_prefill_tok_s": 185.05,
+      "client_decode_tok_s": 90.57,
+      "prefill_tok_s": 232.2,
+      "decode_tok_s": 90.6,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 223.9,
+        "prompt_per_token_ms": 4.306,
+        "prompt_per_second": 232.2,
+        "predicted_n": 318,
+        "predicted_ms": 3511.0,
+        "predicted_per_token_ms": 11.041,
+        "predicted_per_second": 90.6,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      },
+      "usage": {
+        "prompt_tokens": 52,
+        "completion_tokens": 318,
+        "total_tokens": 370,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 239
+        },
+        "service_tier": "standard"
+      },
+      "content_chars": 237,
+      "reasoning_chars": 828,
+      "content_preview": "def is_prime(n):\n    if n < 2:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    i = 3\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 2\n    return True",
+      "reasoning_preview": "al non-int? User asks integer, no need. Avoid float sqrt issues use i*i <= n. Code only. Could include docstring? no explanation but code fine. Use:\n\ndef is_prime(n):\n    if n < 2:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    i = 3\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 2\n    return True\n\nThat's all.",
+      "content_sha256": "b720b87a0d172d1d5afb6409a0e8e2db0b3003721487ce9667e1537dcf666e83"
+    },
+    {
+      "request": "decode_1",
+      "ok": true,
+      "http_status": 200,
+      "error": "",
+      "finish_reason": "length",
+      "wall_s": 11.578,
+      "ttft_s": 0.36,
+      "prompt_tokens": 56,
+      "completion_tokens": 1024,
+      "reasoning_tokens": 527,
+      "server_prefill_tok_s": 157.7,
+      "server_decode_tok_s": 90.6,
+      "client_prefill_tok_s": 155.56,
+      "client_decode_tok_s": 91.19,
+      "prefill_tok_s": 157.7,
+      "decode_tok_s": 90.6,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 56,
+        "prompt_ms": 355.2,
+        "prompt_per_token_ms": 6.343,
+        "prompt_per_second": 157.7,
+        "predicted_n": 1024,
+        "predicted_ms": 11131.5,
+        "predicted_per_token_ms": 11.043,
+        "predicted_per_second": 90.6,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      },
+      "usage": {
+        "prompt_tokens": 56,
+        "completion_tokens": 1024,
+        "total_tokens": 1080,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 527
+        },
+        "service_tier": "standard"
+      },
+      "content_chars": 2599,
+      "reasoning_chars": 2549,
+      "content_preview": "NVMe SSDs outperform spinning hard drives because they remove the mechanical delays of a hard disk, expose much more parallelism to the host, and reduce the overhead of storage software. The difference is not simply that NVMe is a newer interface: the storage medium, the device internals, and the host protocol all contribute.\n\n### 1. Hard drives must physically move and wait for rotation\n\nA hard d",
+      "reasoning_preview": "ds microseconds. Queue depths. Throughput formula HDD sequential limited by linear density and rpm, random by IOs. NVMe 4 lanes PCIe etc not necessary. Mention queue depth not guarantee; concurrency needed. Power loss? Not needed.\n\nCould structure headings and summary. Length perhaps ~900 words. User said \"Keep writing until you reach\n\nI have thought about this long enough; time to give my answer.",
+      "content_sha256": "0825fd3c71d3817133102dba8418de9e19cad0756ecb118966f1348276910471",
+      "nonce": "214842a47924"
+    },
+    {
+      "request": "decode_2",
+      "ok": true,
+      "http_status": 200,
+      "error": "",
+      "finish_reason": "length",
+      "wall_s": 11.657,
+      "ttft_s": 0.313,
+      "prompt_tokens": 59,
+      "completion_tokens": 1024,
+      "reasoning_tokens": 527,
+      "server_prefill_tok_s": 170.3,
+      "server_decode_tok_s": 89.7,
+      "client_prefill_tok_s": 188.5,
+      "client_decode_tok_s": 90.18,
+      "prefill_tok_s": 170.3,
+      "decode_tok_s": 89.7,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 59,
+        "prompt_ms": 346.4,
+        "prompt_per_token_ms": 5.871,
+        "prompt_per_second": 170.3,
+        "predicted_n": 1024,
+        "predicted_ms": 11235.7,
+        "predicted_per_token_ms": 11.147,
+        "predicted_per_second": 89.7,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      },
+      "usage": {
+        "prompt_tokens": 59,
+        "completion_tokens": 1024,
+        "total_tokens": 1083,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 527
+        },
+        "service_tier": "standard"
+      },
+      "content_chars": 2599,
+      "reasoning_chars": 2277,
+      "content_preview": "NVMe SSDs outperform spinning hard drives because they remove both major mechanical bottlenecks and use a storage protocol designed for modern parallel hardware.\n\n### 1. No seeking or rotational delay\n\nA hard drive must physically move its read/write heads to a track and wait for the correct disk sector to rotate under the head. Random-access latency therefore includes **seek time, rotational late",
+      "reasoning_preview": "mits or say tens of thousands. SQ/CQ doorbells, MSI-X. HDD NCQ native command queuing via SATA AHCI can reorder but not same massive parallel queues. Flash internal parallelism: multiple dies/channels/ways, read latency tens of microseconds at component level, end-to-end often 100s us. HDD random 4K ~0.1-0.2 ms? Typical random latency\n\nI have thought about this long enough; time to give my answer.",
+      "content_sha256": "0c90f66cd500930530b9335cb440b885d51b6ba1e560c2c087c9770bb992b440",
+      "nonce": "8277aa40a6b6"
+    },
+    {
+      "request": "decode_3",
+      "ok": true,
+      "http_status": 200,
+      "error": "",
+      "finish_reason": "length",
+      "wall_s": 11.656,
+      "ttft_s": 0.39,
+      "prompt_tokens": 56,
+      "completion_tokens": 1024,
+      "reasoning_tokens": 527,
+      "server_prefill_tok_s": 140.3,
+      "server_decode_tok_s": 90.1,
+      "client_prefill_tok_s": 143.59,
+      "client_decode_tok_s": 90.8,
+      "prefill_tok_s": 140.3,
+      "decode_tok_s": 90.1,
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 56,
+        "prompt_ms": 399.0,
+        "prompt_per_token_ms": 7.125,
+        "prompt_per_second": 140.3,
+        "predicted_n": 1024,
+        "predicted_ms": 11187.5,
+        "predicted_per_token_ms": 11.099,
+        "predicted_per_second": 90.1,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      },
+      "usage": {
+        "prompt_tokens": 56,
+        "completion_tokens": 1024,
+        "total_tokens": 1080,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 527
+        },
+        "service_tier": "standard"
+      },
+      "content_chars": 2625,
+      "reasoning_chars": 2296,
+      "content_preview": "NVMe solid-state drives outperform spinning hard drives because they change both **how data is stored** and **how commands travel to the storage device**. A hard drive remains constrained by electromechanical movement and a relatively old command interface, while an NVMe SSD uses parallel flash-memory operation and a modern, low-overhead protocol.\n\n### 1. Hard-drive latency is dominated by mechani",
+      "reasoning_preview": "epth 32, one command at a time-ish. NVMe multiple queues, up to 65,536 commands per queue, direct PCIe, MSI-X, doorbell. CPU overhead and polling. Latency: media access ns/µs vs milliseconds, protocol optimized, no seek/rotation. Throughput: sequential can saturate PCIe gen4 x4 ~3.94 GB/s, gen5 x4 ~7.88 GB/s, actual NAND etc. HDD 100-\n\nI have thought about this long enough; time to give my answer.",
+      "content_sha256": "18cf4c2f00a8e9c7fa1b0a025362030459466660f1906992854f4797604c9c89",
+      "nonce": "c82bcea47cae"
+    }
+  ],
+  "system": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.11"
+  },
+  "notes": [
+    "NemoChonk uses chat_template_kwargs.reasoning_effort=<low|high|max> (template default high).",
+    "max_tokens defaults to 1024 so reasoning output does not truncate probes.",
+    "Passing this gate does not replace the calibrated long-context sweep in scripts/run_context_sweep.py."
+  ]
+}

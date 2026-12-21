@@ -1,0 +1,1 @@
+﻿strata 0.2.36 (build 0.1.87; python 3.12.15 at D:\Strata0236\terminal\current\python\python.exe)

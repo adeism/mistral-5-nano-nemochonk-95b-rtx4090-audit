@@ -1,0 +1,125 @@
+[strata] 2026-12-21 08:09:49 engine started: C:\Users\MSI\AppData\Local\Strata\components\shapes\nemochonk\engine\0.1.88-windows-x86_64-cuda-cuda13\strata-nemochonk.exe --serve --model D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Compact.strata --ctx 262144 --vision D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Vision.strata --vision-mode cpu --ram-gib 30.48
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.4s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=262144, kv=bf16)
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] Section 1 (4.77 GiB) read sequentially in 2.6s
+[ncx] ARCH NVIDIA GeForce RTX 4090: sm_89, 128 SMs, L2 72 MiB, VRAM 24.0 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default off, tmax 4096, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 4.33 + state 0.04 (kv_max 2.50 elastic) + scratch 2.30 + experts 15.45 (pool 4963) = 22.90 GiB of budget 23.28 GiB
+[ncx] trunk uploaded: 4.33 GiB in 3.9s
+[ncx] pinned RAM tier: 30.48 GiB allocation failed (resource already mapped); backing off
+[ncx] pinned RAM tier: 22.86 GiB allocation failed (resource already mapped); backing off
+[ncx] pinned RAM tier: 17.14 GiB allocation failed (resource already mapped); backing off
+[ncx] pinned RAM tier: 12.86 GiB allocation failed (resource already mapped); backing off
+[ncx] pinned RAM tier: unavailable; experts remain on pageable/PACK
+[ncx] pageable RAM tier: 79.92 GiB allocation failed; retrying smaller
+[ncx] pageable RAM tier: 39.96 GiB allocation failed; retrying smaller
+[ncx] pinned staging: 53477376-byte allocation failed (resource already mapped); using synchronous source-home copies
+[ncx] experts: POOL 6732 exact-size hot slots + 128 scratch x 3.19 MiB (15.09 GiB VRAM, elastic VMM), pinned RAM 0.00 GiB, pageable RAM 0.00 GiB, seeded 6732 hot experts in 6.3s
+[ncx] READY: trunk 4.33 GiB + experts 15.09 GiB (pool) + state 0.03 GiB; GPU used 23.29 GiB of 23.99 GiB (plan 22.90 GiB, delta 395 MiB); load 10.2s
+[ncx] serve: speculative decode on (experts in VRAM 47%)
+[kv] pos 16: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.34 GiB
+[strata] 2026-12-21 08:10:54 engine started: C:\Users\MSI\AppData\Local\Strata\components\shapes\nemochonk\engine\0.1.88-windows-x86_64-cuda-cuda13\strata-nemochonk.exe --serve --model D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Compact.strata --ctx 262144 --vision D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Vision.strata --vision-mode cpu --ram-gib 30.48
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.4s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=262144, kv=bf16)
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] Section 1 (4.77 GiB) read sequentially in 1.2s
+[ncx] ARCH NVIDIA GeForce RTX 4090: sm_89, 128 SMs, L2 72 MiB, VRAM 24.0 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default off, tmax 4096, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 4.33 + state 0.04 (kv_max 2.50 elastic) + scratch 2.30 + experts 15.45 (pool 4963) = 22.90 GiB of budget 23.28 GiB
+[ncx] trunk uploaded: 4.33 GiB in 2.2s
+[ncx] experts: POOL 6732 exact-size hot slots + 128 scratch x 3.19 MiB (15.09 GiB VRAM, elastic VMM), pinned RAM 30.48 GiB, pageable RAM 0.24 GiB, seeded 6732 hot experts in 18.3s
+[ncx] READY: trunk 4.33 GiB + experts 15.09 GiB (pool) + state 0.03 GiB; GPU used 23.19 GiB of 23.99 GiB (plan 22.90 GiB, delta 294 MiB); load 20.6s
+[ncx] serve: speculative decode on (experts in VRAM 47%)
+[kv] pos 16: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.21 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.19 GiB
+[kv] pos 1996: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.24 GiB
+[ncx] grouped prefill experts active (INT8 mma fused)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.21 GiB
+[kv] pos 1985: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.25 GiB
+[ncx] spec: pred 0/0 accepted, lookup 11/23 accepted, 103 tokens in 990 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.17 GiB
+[kv] pos 2053: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.22 GiB
+[ncx] spec: pred 0/0 accepted, lookup 10/20 accepted, 103 tokens in 897 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.21 GiB
+[kv] pos 2083: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.26 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.20 GiB
+[kv] pos 3059: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.25 GiB
+[ncx] spec: pred 0/0 accepted, lookup 46/66 accepted, 223 tokens in 1845 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.22 GiB
+[kv] pos 1996: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.26 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.18 GiB
+[kv] pos 28491: mapped 0.281 GiB of 2.50 GiB reserved; device used 23.49 GiB
+[pp-pool] prefill chunk 4096 (super 28491, S=7, decode 4096): 1.79 GiB borrowed from 940 hot slots (940 evicted, 14%), 105 stg groups, 5 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 939 experts (1 reused untouched, zero copy), 1 ms issue (prefill 5.79s since begin)
+[pp-pool] PCIe during the prefill: 91.16 GiB of expert slabs uploaded in 5.79s = 15.75 GiB/s (16.91 GB/s) average, 41723 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 13/39 accepted, 121 tokens in 1273 ms
+[kv] reset: unmapped 0.281 GiB (mapped now 0.000 GiB); device used 23.22 GiB
+[kv] pos 30127: mapped 0.312 GiB of 2.50 GiB reserved; device used 23.52 GiB
+[pp-pool] prefill chunk 4096 (super 30127, S=8, decode 4096): 1.86 GiB borrowed from 970 hot slots (970 evicted, 14%), 102 stg groups, 6 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 969 experts (1 reused untouched, zero copy), 1 ms issue (prefill 6.36s since begin)
+[pp-pool] PCIe during the prefill: 101.72 GiB of expert slabs uploaded in 6.36s = 16.01 GiB/s (17.19 GB/s) average, 46499 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 14/52 accepted, 129 tokens in 1282 ms
+[ncx] spec: pred 0/0 accepted, lookup 73/131 accepted, 351 tokens in 2899 ms
+[kv] reset: unmapped 0.312 GiB (mapped now 0.000 GiB); device used 23.17 GiB
+[kv] pos 1996: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.24 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.20 GiB
+[kv] pos 56937: mapped 0.547 GiB of 2.50 GiB reserved; device used 23.77 GiB
+[pp-pool] prefill chunk 4096 (super 32768, S=8, decode 4096): 1.96 GiB borrowed from 1019 hot slots (1019 evicted, 15%), 105 stg groups, 54 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 1018 experts (1 reused untouched, zero copy), 1 ms issue (prefill 18.01s since begin)
+[pp-pool] PCIe during the prefill: 185.28 GiB of expert slabs uploaded in 18.01s = 10.29 GiB/s (11.05 GB/s) average, 84829 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 15/70 accepted, 129 tokens in 2261 ms
+[kv] reset: unmapped 0.547 GiB (mapped now 0.000 GiB); device used 23.21 GiB
+[kv] pos 60259: mapped 0.594 GiB of 2.50 GiB reserved; device used 23.78 GiB
+[pp-pool] prefill chunk 4096 (super 32768, S=8, decode 4096): 1.96 GiB borrowed from 1019 hot slots (1019 evicted, 15%), 100 stg groups, 20 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 1018 experts (1 reused untouched, zero copy), 1 ms issue (prefill 166.08s since begin)
+[pp-pool] PCIe during the prefill: 195.81 GiB of expert slabs uploaded in 166.08s = 1.18 GiB/s (1.27 GB/s) average, 89738 expert copies
+[ncx] spec: pred 0/0 accepted, lookup 12/57 accepted, 129 tokens in 2062 ms
+[kv] elastic pool shrink: hot slots 6732 -> 6716 (freed 0.031 GiB VRAM for KV growth)
+[ncx] spec: pred 0/0 accepted, lookup 67/137 accepted, 425 tokens in 10222 ms
+[kv] elastic pool restore: hot slots 6716 -> 6732 (pool mapped 15.09 GiB)
+[kv] reset: unmapped 0.656 GiB (mapped now 0.000 GiB); device used 23.21 GiB
+[kv] pos 1996: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.30 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.25 GiB
+[kv] elastic pool shrink: hot slots 6732 -> 6507 (freed 0.469 GiB VRAM for KV growth)
+[kv] pos 113745: mapped 1.094 GiB of 2.50 GiB reserved; device used 23.87 GiB
+[pp-pool] prefill chunk 4096 (super 32768, S=8, decode 4096): 1.96 GiB borrowed from 1018 hot slots (1018 evicted, 15%), 105 stg groups, 56 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 1018 experts (0 reused untouched, zero copy), 2 ms issue (prefill 135.30s since begin)
+[pp-pool] PCIe during the prefill: 41.08 GiB of expert slabs uploaded in 135.30s = 0.30 GiB/s (0.33 GB/s) average, 18798 expert copies
+[strata] 2026-12-21 08:18:41 engine started: C:\Users\MSI\AppData\Local\Strata\components\shapes\nemochonk\engine\0.1.88-windows-x86_64-cuda-cuda13\strata-nemochonk.exe --serve --model D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Compact.strata --ctx 262144 --vision D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Vision.strata --vision-mode cpu --ram-gib 30.48
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.4s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=262144, kv=bf16)
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] Section 1 (4.77 GiB) read sequentially in 2.5s
+[ncx] ARCH NVIDIA GeForce RTX 4090: sm_89, 128 SMs, L2 72 MiB, VRAM 24.0 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default off, tmax 4096, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 4.33 + state 0.04 (kv_max 2.50 elastic) + scratch 2.30 + experts 15.45 (pool 4963) = 22.90 GiB of budget 23.28 GiB
+[ncx] trunk uploaded: 4.33 GiB in 3.5s
+[ncx] experts: POOL 6732 exact-size hot slots + 128 scratch x 3.19 MiB (15.09 GiB VRAM, elastic VMM), pinned RAM 30.48 GiB, pageable RAM 0.24 GiB, seeded 6732 hot experts in 27.7s
+[ncx] READY: trunk 4.33 GiB + experts 15.09 GiB (pool) + state 0.03 GiB; GPU used 23.26 GiB of 23.99 GiB (plan 22.90 GiB, delta 370 MiB); load 31.2s
+[ncx] serve: speculative decode on (experts in VRAM 47%)
+[kv] pos 16: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.26 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.24 GiB
+[kv] pos 1996: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.29 GiB
+[ncx] grouped prefill experts active (INT8 mma fused)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.27 GiB
+[kv] elastic pool shrink: hot slots 6732 -> 6455 (freed 0.578 GiB VRAM for KV growth)
+[kv] pos 120443: mapped 1.172 GiB of 2.50 GiB reserved; device used 23.83 GiB
+[pp-pool] prefill chunk 4096 (super 32768, S=8, decode 4096): 1.96 GiB borrowed from 1016 hot slots (1016 evicted, 15%), 110 stg groups, 83 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 1016 experts (0 reused untouched, zero copy), 1 ms issue (prefill 67.07s since begin)
+[pp-pool] PCIe during the prefill: 83.39 GiB of expert slabs uploaded in 67.07s = 1.24 GiB/s (1.33 GB/s) average, 38114 expert copies
+[strata] 2026-12-21 08:20:45 engine started: C:\Users\MSI\AppData\Local\Strata\components\shapes\nemochonk\engine\0.1.88-windows-x86_64-cuda-cuda13\strata-nemochonk.exe --serve --model D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Compact.strata --ctx 262144 --vision D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Vision.strata --vision-mode cpu --ram-gib 30.48
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.4s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=262144, kv=bf16)
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] Section 1 (4.77 GiB) read sequentially in 2.3s
+[ncx] ARCH NVIDIA GeForce RTX 4090: sm_89, 128 SMs, L2 72 MiB, VRAM 24.0 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default off, tmax 4096, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 4.33 + state 0.04 (kv_max 2.50 elastic) + scratch 2.30 + experts 15.45 (pool 4963) = 22.90 GiB of budget 23.28 GiB
+[ncx] trunk uploaded: 4.33 GiB in 3.2s
+[ncx] experts: POOL 6732 exact-size hot slots + 128 scratch x 3.19 MiB (15.09 GiB VRAM, elastic VMM), pinned RAM 30.48 GiB, pageable RAM 0.24 GiB, seeded 6732 hot experts in 27.6s
+[ncx] READY: trunk 4.33 GiB + experts 15.09 GiB (pool) + state 0.03 GiB; GPU used 23.24 GiB of 23.99 GiB (plan 22.90 GiB, delta 351 MiB); load 30.8s
+[ncx] serve: speculative decode on (experts in VRAM 47%)
+[kv] pos 16: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.27 GiB

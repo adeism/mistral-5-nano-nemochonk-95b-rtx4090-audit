@@ -1,0 +1,5 @@
+﻿NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL  (your own build)
+  found    model      50.0 GB  NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00001-of-00002.gguf  [not checked against a published file]
+  found    model       8.1 GB  NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-00002-of-00002.gguf  [not checked against a published file]
+  needs 0.0 GB more
+Your files are not changed.

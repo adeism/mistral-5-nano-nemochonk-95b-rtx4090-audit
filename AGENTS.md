@@ -6,7 +6,9 @@ This repository is the local audit of **Mistral 5 Nano Preview**
 (`mistralai/NemoChonk-Nano-95B-A7B-Preview`, Unsloth Dynamic GGUF
 `unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF`) on one **RTX 4090 24 GB** with
 **128 GB DDR5** under Windows 11. It tests the **8-bit `UD-Q8_K_XL`** conversion
-with **llama.cpp**. Every number in the docs was measured on this machine
+with **llama.cpp**, plus a **latest-Strata compatibility check (Strata 0.2.36
+rejects the Unsloth GGUF; its own Compact `.strata` pack was tested
+separately)**. Every number in the docs was measured on this machine
 unless explicitly marked upstream; conclusions must stay tied to logs and raw
 JSON.
 
@@ -68,6 +70,19 @@ Do not commit models, engine binaries, or unrelated artifacts here.
   `8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6`.
   No patches were applied; upstream PRs #35028 (NemoChonk support, merged
   2026-12-17) and #35052 (built-in MTP, merged 2026-12-18) are included.
+- **Engine (recent Strata follow-up):** isolated **Strata 0.2.36** terminal
+  build **0.1.87** (control 0.1.87, Python 3.12.15) at `D:\Strata0236` with
+  `STRATA_NO_PATH=1`, `STRATA_DATA_DIR=D:\Strata0236`; engine
+  **`strata-nemochonk` 0.1.88** (`windows-x86_64`, CUDA 13, `sm_89`) at
+  `C:\Users\MSI\AppData\Local\Strata\components\shapes\nemochonk\engine\0.1.88-windows-x86_64-cuda-cuda13\strata-nemochonk.exe`.
+  `D:\Strata0236\data\models\nemochonk\` holds
+  `NemoChonk-Nano-95B-A7B-Compact.strata` (38,153,666,560 bytes / 35.53 GiB,
+  Strata requantization) and `NemoChonk-Nano-95B-A7B-Vision.strata`
+  (1,742,110,720 bytes / 1.62 GiB); Ultra (50,699,124,736 bytes) and DMTP5
+  (1,075,544,064 bytes) were not downloaded. Shared AppData got the new
+  engine/launch logs; existing Qwen4 engines (0.1.83/0.1.74) and original
+  Strata 0.1.83 terminal were left in place. Upstream release:
+  <https://github.com/Niko1221/Strata/releases/tag/v0.2.36>.
 - **Ports:** this repo uses **18096**. Existing audit servers use `18097`
   (Muse/DeepSeek), `18098` (Basalt), `18099` (Qwen4/Strata). Only one GPU
   server at a time; never start a second server on the same port.
@@ -77,7 +92,9 @@ Do not commit models, engine binaries, or unrelated artifacts here.
 - **Optional artifacts not downloaded/tested:** separate MTP head
   (`mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf`, 3.53 GB;
   `mtp/...BF16.gguf`, 5.11 GB), Unsloth Desktop / Unsloth llama.cpp fork,
-  native vLLM/Mistral runtime. `mmproj-BF16.gguf` was downloaded for vision.
+  native vLLM/Mistral runtime, Basalt. `mmproj-BF16.gguf` was downloaded for
+  vision. On Strata, Ultra, DMTP5 and q8_0/q4_0 KV for packs were not
+  validated.
 
 ## Repository layout / where to look first
 
@@ -87,6 +104,8 @@ Do not commit models, engine binaries, or unrelated artifacts here.
   raw evidence paths, limitations and conclusions.
 - `docs/engines/llama-cpp.md` - llama.cpp-specific setup, flags, load evidence,
   measured results and memory analysis.
+- `docs/engines/strata-0.2.36.md` - latest Strata compatibility check (Q8 GGUF
+  refusal + separate Compact pack load/eval/probes/partial sweep).
 - `docs/engines/comparison-matrix.md` - local vs upstream claims matrix,
   engine support/readiness, and explicit `TBD (Not Run)` rows for untested
   engines/options.
@@ -100,7 +119,9 @@ Do not commit models, engine binaries, or unrelated artifacts here.
 - `scripts/run_cross_engine_eval.py` - stdlib correctness gate (identity,
   `17x23=391`, strict JSON, `is_prime` 6/6, 3 x decode baseline).
 - `scripts/run_context_sweep.py` - stdlib calibrated 90-95% fill context sweep
-  with 3-depth multi-needle, filled-context decode and warm-prefix append.
+  with 3-depth multi-needle, filled-context decode and warm-prefix append;
+  `--fallback-scale` (default 1.0) scales the usage-fallback char estimate
+  when no `/tokenize` exists (Strata used 1.059).
 - `scripts/nemochonk_probes.py` - model-specific probes (identity/six-problem
   reasoning at `low`/`high`/`max`, tool calling, deterministic PNG vision QA).
 - `scripts/make_vision_asset.py` - regenerates `assets/vision-test.png`
@@ -108,8 +129,12 @@ Do not commit models, engine binaries, or unrelated artifacts here.
 - `scripts/sample-resources.ps1` - 2 s GPU/RAM sampler used for the
   sweep; writes CSV + summary JSON and stops when a sentinel file appears.
 - `results/nemochonk-2026-12/llamacpp/` - raw JSON/Markdown/text evidence and
-  copied launch config/server/engine logs. Existing result files are never
-  modified; new runs add timestamped files.
+  copied launch config/server logs (logs stored as `.txt`).
+- `results/nemochonk-2026-12/strata-0.2.36/` - Strata Q8 refusal/scan/launch
+  plans, Compact launch configs/choices, engine logs copied as `.txt`, eval,
+  probes, partial 4K/32K/64K context sweep JSON/Markdown, models/props/metrics
+  snapshots, end machine state. Existing result files are never modified; new
+  runs add timestamped files.
 - `logs/` (gitignored) - generated launch configs, server logs, PID files.
 - `LICENSE` - MIT for scripts/patches; CC BY 4.0 for reports/data.
 
@@ -172,6 +197,78 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   18096/18097/18098/18099 all free; idle VRAM 1,120 MiB used / 23,019 MiB free;
   RAM ~75.2 GiB used / ~52.5 GiB free in end snapshot; unrelated Kiri left running;
   no sibling server was running at start so none restored.
+
+### Latest Strata 0.2.36 follow-up (2026-12-21, separate Compact pack)
+
+- **GGUF compatibility:** `strata scan` reads the two Q8_K_XL shards as
+  `arch=nemochonk`, quant 38, split 2, complete (`scan-q8kxl-human.txt`:
+  "your own build"), but `strata launch --model-path ... --plan` exits **5**:
+  `NemoChonk GGUF files are not supported by the shipped NemoChonk engine
+  (strata-nemochonk reads Strata's .strata packs only)...`. Raw:
+  `scan-q8kxl-strata-0.2.36.json`, `launch-plan-q8kxl-unsupported.json`,
+  `launch-q8kxl-refusal.json`/`.txt`. No Q8 GGUF result on Strata.
+- **Packs tested:** `NemoChonk-Nano-95B-A7B-Compact.strata`
+  (38,153,666,560 bytes / 35.53 GiB, requantized, not the Unsloth Q8 weights)
+  plus `...-Vision.strata` (1,742,110,720 bytes / 1.62 GiB). Ultra and DMTP5
+  not downloaded. All comparisons with llama.cpp Q8 are cross-pack/cross-engine
+  indicative only.
+- **32K server (port 18096, API key `local`, `--parallel 1`, `--tune skip`,
+  `--access local`, `--vision cpu`, `--no-tui --yes`):** launched with
+  `strata launch --family nemochonk --model Compact --context 32k ...`.
+  Engine load **17.2 s**; `PLAN: context 0.78 + trunk 4.33 + state 0.04
+  (kv_max 0.31 elastic) + scratch 2.29 + experts 15.46 (pool 4967) = 22.90
+  GiB of budget 23.28 GiB`; `POOL 6738 exact-size hot slots + 128 scratch`;
+  `pinned RAM 30.48 GiB, pageable RAM 0.24 GiB`; `READY: trunk 4.33 +
+  experts 15.11 + state 0.03; GPU used 23.30 GiB of 23.99 GiB`. VRAM after
+  ready **23,535 used / 604 free MiB**; `/v1/models` `nemochonk-compact`
+  `n_ctx=32768`; metrics `mtp=0`, `drafting=off`, `kv=bf16`; vision CPU 1.75
+  GiB RAM. Engine prints internal `serve: speculative decode on` / `spec ...
+  lookup` lines, but all request timings had `draft_n=0`; **not** a DMTP-5 test.
+- **Eval (`cross-engine-eval-strata-0.2.36-compact-20261221-080709.json`,
+  `low`, top-level, temp 1.0, max 1024):** 5/5 checks pass; identity
+  `"I’m an AI assistant, but I don’t have reliable details about my specific
+  model or developer."`; 17x23=391; strict JSON valid 3 objects; `is_prime`
+  6/6; decode **90.6 / 89.7 / 90.1 tok/s** (mean **90.13**, sample SD 0.45),
+  walls 11.578 / 11.657 / 11.656 s, all `length`; all `cache_n=0`, `draft_n=0`.
+- **Probes (`probes-llamacpp-20261221-080805.json`, engine label inside says
+  Strata 0.2.36):** six-problem `low` **6/6** (250/1,298, 14.484 s), `high`
+  **6/6** (248/1,589, 17.157 s), `max` **5/6** (246/1,590, 16.890 s; `D=1060`
+  vs 385, JSON valid, `stop`); tool **2/2** (201/92, 1.578 s); vision **4/4**
+  on CPU (817/60, TTFT 12.047 s, wall 12.719 s). `all_available_gates_passed=false`
+  only because of max 5/6.
+- **Context sweep (fresh 262,144-context server, 08:10:54; raw
+  `context-sweep/context-sweep-20261221-081127.json` + `.md`, 3 rows):** no
+  `/tokenize`; usage-fallback calibration (4K attempt 1 1,985 rejected; 4K
+  attempt 2 2,053 accepted). **4K** actual
+  2,053 (50.12%, reserve-clamped): prefill **3,696.4 tok/s**, TTFT 0.609 s;
+  filled decode **91.5** (256, length); warm +1,006 TTFT 0.719 s; VRAM peak
+  23,500 / min free 639 MiB; 3-depth needle all pass. **32K** actual 30,127
+  (91.94%, attempt 1 28,491 rejected): prefill **4,753.7**, TTFT 6.516 s;
+  filled decode **90.5** (`cache_n=28,672`); warm +995 TTFT 0.687 s; VRAM
+  23,772 / 367; pass. **64K** actual 60,259 (91.95%, attempt 1 56,937
+  rejected): attempt 1 fast (TTFT 18.219 s; pp-pool PCIe 10.29 GiB/s), attempt
+  2 prefill **363.4 tok/s**, TTFT **166.297 s** (pp-pool PCIe **1.18 GiB/s**);
+  filled decode **49.9** (`cache_n=57,344`); warm +982 TTFT 9.969 s; VRAM
+  23,867 / 272; pass.
+- **128K/256K not completed:** same-server 128K calibration reached 113,745
+  tokens at **0.30 GiB/s** (135.30 s) and was stopped; fresh 08:18:41 server
+  attempt with the new `--fallback-scale 1.059` landed in band at 120,443 actual,
+  mapped 1.172 GiB KV, shrank hot slots 6,732 -> 6,455, logged pp-pool
+  **1.24 GiB/s** at 67.07 s, and was stopped at 12,288 read / 46.7 s
+  (~238–325 tok/s); no completed row. **256K was never requested.**
+- **Operational caveats:** immediate `--restart` failed pinned-RAM allocation
+  (`resource already mapped`); full `launch --stop` + fresh launch fixed it.
+  `--kv q8_0` is ignored for `.strata` packs (engine arg list lacks `--kv`,
+  log `kv=bf16`). VRAM headroom at 64K only 272 MiB. Upstream v0.2.36 RTX
+  4090 Compact 128K claims (114.84 plain / 210.3 DMTP-5, Linux/CUDA 12.8) not
+  reproduced.
+- **End state:** Strata stopped with `STRATA_DATA_DIR=D:\Strata0236
+  strata launch --stop`; ports 18096–18099 free; no `strata-*` /
+  `serve.server` / `strata_control.runtime` processes; idle VRAM **1,094 used
+  / 23,045 free MiB**; RAM 39,122 used / 91,642 free MiB; unrelated `:8080`
+  app and Kiri left running; original 0.1.83 terminal left in place. Raw:
+  `results/nemochonk-2026-12/strata-0.2.36/`; full report
+  `docs/engines/strata-0.2.36.md`.
 
 ## Context standard for all testing (updated 2026-12-19)
 
@@ -283,6 +380,32 @@ reporting rule:
     --model nemochonk-nano-95b-a7b-ud-q8_k_xl `
     --out results\nemochonk-2026-12\llamacpp\probes-llamacpp-<timestamp>.json
   ```
+
+### Latest Strata local start/stop (isolated `D:\Strata0236`; port 18096)
+
+- **Do not** try to run the Unsloth Q8 GGUF on Strata; the shipped
+  `strata-nemochonk` engine rejects it by design. Use the Compact pack with
+  the isolated terminal; `STRATA_DATA_DIR` must point at `D:\Strata0236`.
+  ```powershell
+  $env:STRATA_DATA_DIR = 'D:\Strata0236'
+  & 'D:\Strata0236\terminal\current\bin\strata.cmd' launch `
+    --family nemochonk --model Compact --context 32k `
+    --data-dir D:\Strata0236\data --port 18096 --parallel 1 `
+    --api-key local --tune skip --access local --vision cpu `
+    --no-tui --yes
+  & 'D:\Strata0236\terminal\current\bin\strata.cmd' launch --stop
+  Remove-Item Env:STRATA_DATA_DIR
+  ```
+  For the sweep, `--context 256k` was launched fresh; API calls used model
+  `nemochonk-compact`, `Authorization: Bearer local`, top-level
+  `reasoning_effort=low`, temp 1.0/top_p 1.0/top_k 0/min_p 0.005 and
+  `run_context_sweep.py --fallback-scale 1.059`. Wait for the engine log
+  `READY:` line (and VRAM ~23+ GiB) before sending requests; stop the server
+  when done. Engine logs are in the shared
+  `C:\Users\MSI\AppData\Local\Strata\launch\compact-*.engine.log`; copied
+  evidence goes to `results/nemochonk-2026-12/strata-0.2.36/` with `.txt`
+  extension (repo ignores `*.log`). Do not kill unrelated processes; full
+  stop/start is needed after a failed pinned-RAM `--restart`.
 
 ## Pre-commit checks
 

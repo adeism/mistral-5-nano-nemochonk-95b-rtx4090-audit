@@ -1,0 +1,12 @@
+[strata] 2026-12-21 08:20:45 engine started: C:\Users\MSI\AppData\Local\Strata\components\shapes\nemochonk\engine\0.1.88-windows-x86_64-cuda-cuda13\strata-nemochonk.exe --serve --model D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Compact.strata --ctx 262144 --vision D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Vision.strata --vision-mode cpu --ram-gib 30.48
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.4s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=262144, kv=bf16)
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] Section 1 (4.77 GiB) read sequentially in 2.3s
+[ncx] ARCH NVIDIA GeForce RTX 4090: sm_89, 128 SMs, L2 72 MiB, VRAM 24.0 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default off, tmax 4096, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 4.33 + state 0.04 (kv_max 2.50 elastic) + scratch 2.30 + experts 15.45 (pool 4963) = 22.90 GiB of budget 23.28 GiB
+[ncx] trunk uploaded: 4.33 GiB in 3.2s
+[ncx] experts: POOL 6732 exact-size hot slots + 128 scratch x 3.19 MiB (15.09 GiB VRAM, elastic VMM), pinned RAM 30.48 GiB, pageable RAM 0.24 GiB, seeded 6732 hot experts in 27.6s
+[ncx] READY: trunk 4.33 GiB + experts 15.09 GiB (pool) + state 0.03 GiB; GPU used 23.24 GiB of 23.99 GiB (plan 22.90 GiB, delta 351 MiB); load 30.8s
+[ncx] serve: speculative decode on (experts in VRAM 47%)
+[kv] pos 16: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.27 GiB
