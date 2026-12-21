@@ -211,10 +211,39 @@ The helper refuses a busy port, waits for `/health` 200, `/v1/models` and VRAM
   probes are listed below. Trained context is 1,048,576 tokens, but only the
   tiers actually measured here are claimed.
 
-### 5. Repo helper scripts
+### 5. OpenCode one-file launcher
+
+The single-file helper [`nemochonk.ps1`](nemochonk.ps1) starts/stops the
+right server, checks readiness and pinned-RAM fallback, and prints the
+matching OpenCode model:
+
+```powershell
+.\nemochonk.ps1              # interactive menu
+.\nemochonk.ps1 256k         # recommended: Strata 256K, MTP off
+opencode                     # then pick strata-nemochonk/nemochonk-compact-256k
+.\nemochonk.ps1 ask "Reply with exactly: OK"
+.\nemochonk.ps1 status
+.\nemochonk.ps1 stop
+```
+
+Other profiles/options:
+
+- `.\nemochonk.ps1 128k` - Strata 128K + DMTP-5; use
+  `.\nemochonk.ps1 ask "..." -Mode 128k -Variant greedy` (or pick
+  `strata-nemochonk/nemochonk-compact-128k#greedy`) for MTP drafts.
+- `.\nemochonk.ps1 q8` - llama.cpp `UD-Q8_K_XL` 32K reference/eval (slow).
+- `.\nemochonk.ps1 logs [256k|128k|q8] [-Lines 30]` and
+  `.\nemochonk.ps1 ask "prompt" [-Mode auto|256k|128k|q8] [-Variant ...]`;
+  add `-DryRun` to print the commands without starting anything.
+- Only one server may run on `:18096`; the launcher refuses a mismatched/busy
+  profile and stops an engine that fell back to pageable/PACK instead of
+  using it.
+
+### 6. Repo helper scripts
 
 | Script | Purpose |
 |---|---|
+| [`nemochonk.ps1`](nemochonk.ps1) | One-file OpenCode launcher: interactive menu plus `256k`/`128k`/`q8`/`stop`/`status`/`logs`/`ask`, readiness checks and matching OpenCode model hint |
 | [`scripts/start_nemochonk.ps1`](scripts/start_nemochonk.ps1) / [`stop_nemochonk.ps1`](scripts/stop_nemochonk.ps1) | Portable launch/stop with PID, launch JSON, logs, readiness and port/VRAM checks |
 | [`scripts/run_cross_engine_eval.py`](scripts/run_cross_engine_eval.py) | Stdlib correctness gate: identity, `17x23=391`, strict JSON, `is_prime` 6/6, 3 x decode baseline |
 | [`scripts/run_context_sweep.py`](scripts/run_context_sweep.py) | Stdlib calibrated 90-95% fill context sweep: 3-depth multi-needle, filled-context decode, warm-prefix append |
@@ -408,6 +437,11 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   temp 1.0; 256K `--mtp off` + reserve 4.0, default/#off OK) and
   `llamacpp-nemochonk/nemochonk-q8kxl-32k` (Q8 32K reference; default/#max
   OK, ~24 tok/s decode, ~155-159 tok/s prefill on 19K-token prompt).
+  **One-file launcher:** `.\nemochonk.ps1` (menu) with `256k` (recommended),
+  `128k`, `q8`, `stop`, `status`, `logs [profile]`, and
+  `ask "prompt" [-Mode ...] [-Variant ...]`; it checks readiness/pinned-RAM
+  fallback and prints the matching OpenCode model. Smoke-tested with
+  256k/128k/q8 start, status, logs, ask, and stop.
 - **Long-prompt cliff and caveats:** default reserve allowed only 272–350 MiB
   free VRAM at 64K/128K. 64K attempt 1 (56,937 tokens) was fast (TTFT
   18.219 s; `pp-pool` PCIe 10.29 GiB/s), attempt 2 (60,259 tokens) slowed to
@@ -560,6 +594,7 @@ Stop one before starting another.
 | [`docs/`](docs/) | [full-audit.md](docs/full-audit.md) (complete report) |
 | [`docs/engines/`](docs/engines/) | [llama-cpp.md](docs/engines/llama-cpp.md), [strata-0.2.36.md](docs/engines/strata-0.2.36.md), [comparison-matrix.md](docs/engines/comparison-matrix.md) |
 | [`patches/`](patches/) | [README.md](patches/README.md) - upstream provenance and patch index (no local patches) |
+| [`nemochonk.ps1`](nemochonk.ps1) | One-file OpenCode launcher: menu plus `256k`/`128k`/`q8` start, `stop`, `status`, `logs`, `ask` with options |
 | [`scripts/`](scripts/) | launch/stop helpers, portable config, eval/sweep/probe clients, vision asset generator |
 | [`assets/`](assets/) | `vision-test.png` deterministic QA image |
 | [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | llama.cpp and Strata 0.2.36 raw JSON/Markdown, copied configs/logs as `.txt`, default-reserve sweep, reserve-adjusted 128K/256K follow-up, DMTP-5 MTP eval/sweep, OpenCode smoke logs/metrics, provenance |

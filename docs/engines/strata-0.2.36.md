@@ -532,6 +532,16 @@ match the selected OpenCode model.
   `strata-nemochonk/nemochonk-compact-256k`; `opencode reload` printed
   `Configuration reloaded` (exit 0). Evidence:
   `results/nemochonk-2026-12/opencode-smoke/opencode-validation.txt`.
+- **One-file launcher (`nemochonk.ps1`, repo root):** wraps all of the above:
+  `.\nemochonk.ps1` (interactive menu), `256k` (recommended), `128k`, `q8`,
+  `stop`, `status`, `logs [256k|128k|q8] [-Lines 30]`, and
+  `ask "prompt" [-Mode auto|256k|128k|q8] [-Variant off|low|high|max|greedy]`;
+  `-DryRun` prints commands without starting anything. It checks readiness,
+  refuses a busy/mismatched profile, rejects pinned-RAM pageable/PACK
+  fallback, prints the matching OpenCode model and stop command, and waits
+  for processes to exit on stop. Smoke-tested 2026-12-21: 256k start/status/
+  ask/stop, 128k start/ask `#greedy`/stop, q8 start/status/logs/stop, idle
+  status/stop; all servers stopped at the end.
 - **End state (2026-12-21 09:56:30 +07:00):** all servers stopped; ports
   18096/18097/18098/18099 free; no `strata-nemochonk`, `strata-vision`,
   `serve.server`, `llama-server.exe` or `strata_control.runtime` processes;

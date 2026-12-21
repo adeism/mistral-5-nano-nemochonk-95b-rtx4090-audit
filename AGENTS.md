@@ -117,6 +117,9 @@ Do not commit models, engine binaries, or unrelated artifacts here.
   engine support/readiness, and explicit `TBD (Not Run)` rows for untested
   engines/options.
 - `patches/README.md` - patch/provenance index (no local patches stored).
+- `nemochonk.ps1` (repo root) - one-file OpenCode launcher: menu plus
+  `256k|128k|q8`, `stop`, `status`, `logs [profile]`, `ask "prompt"`;
+  readiness/pinned-fallback checks and matching OpenCode model hint.
 - `scripts/start_nemochonk.ps1` / `scripts/stop_nemochonk.ps1` - launch and
   stop helpers (dry-run by default; `-Run` to start; PID/log/launch JSON in
   `logs/`, gitignored).
@@ -474,6 +477,40 @@ reporting rule:
    consistently and state what changed.
 10. **Failure honesty:** OOM/crash/failed scenarios are recorded as `FAIL`
     with error text and last sampled VRAM/RAM; never fabricate numbers.
+
+## One-file OpenCode launcher (`nemochonk.ps1`, port 18096)
+
+- **Preferred easy path (no manual server commands):**
+  ```powershell
+  cd D:\Github\mistral-5-nano-nemochonk-95b-rtx4090-audit
+  .\nemochonk.ps1 256k          # start recommended Strata 256K (MTP off, reserve 4.0)
+  opencode                      # pick strata-nemochonk/nemochonk-compact-256k
+  .\nemochonk.ps1 stop
+  ```
+  No arguments opens an interactive menu. Direct options:
+  `.\nemochonk.ps1 256k`, `.\nemochonk.ps1 128k` (Strata 128K + DMTP-5 MTP on,
+  reserve 3.0), `.\nemochonk.ps1 q8` (llama.cpp UD-Q8_K_XL 32K),
+  `.\nemochonk.ps1 status`, `.\nemochonk.ps1 stop`,
+  `.\nemochonk.ps1 logs [256k|128k|q8] [-Lines 30]`,
+  `.\nemochonk.ps1 ask "prompt" [-Mode auto|256k|128k|q8] [-Variant off|low|high|max|greedy]`.
+  Add `-DryRun` to print commands without starting anything.
+- **`ask` behavior:** uses the running server/model (refuses a profile mismatch),
+  or starts `256k` when none is running; calls
+  `opencode run --standalone --auto -m <model>[#variant] "<prompt>"`
+  (`STRATA_API_KEY=local` set temporarily); leaves the server running and
+  prints the stop command. `#greedy` is only valid for `128k` and is the
+  variant that actually triggers DMTP-5 drafts; `q8` accepts `low/high/max`.
+- **Safety/behavior:** refuses a busy or mismatched profile; waits for Strata
+  `READY` + `/v1/models`; rejects an engine that logged pinned-RAM
+  pageable/PACK fallback (`pinned RAM 0.00 GiB`) and stops it; stop waits for
+  processes/port to clear and sleeps 5 s after stopping Strata; prints matching
+  OpenCode model, variants, MTP metrics (Strata), VRAM and example commands.
+- **Smoke-tested 2026-12-21:** `256k` start/status/ask/stop (OpenCode `OK`,
+  exit 0), `128k` start/ask `#greedy`/stop (`OK`, exit 0; the status/metrics
+  check confirmed MTP drafts occurred), `q8` start/status/logs/stop, idle
+  `status`/`stop`, menu and `-DryRun`. All servers stopped afterwards (port
+  18096 free). Fixed a `$Pid` parameter collision and NativeCommandError
+  handling during testing.
 
 ## Local server start/stop (llama.cpp b13559 / port 18096)
 

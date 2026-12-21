@@ -686,7 +686,10 @@ Full detail and raw evidence index:
   `http://127.0.0.1:18096/v1`, API key `local`; default model unchanged.
   Config backups: `.bak-before-nemochonk-20261221-092619`,
   `.bak-before-nemochonk-greedy-20261221`,
-  `.bak-before-nemochonk-labels-20261221`.
+  `.bak-before-nemochonk-labels-20261221`. One-file launcher
+  `nemochonk.ps1` (repo root) wraps start/stop/status/logs/ask for all
+  profiles (see OpenCode section in
+  [engines/strata-0.2.36.md](engines/strata-0.2.36.md)).
 - **OpenCode validation:** `opencode debug config` exit 0; `opencode models`
   lists all three entries; `opencode reload` -> `Configuration reloaded`.
   Strata 256K (`--mtp off`): default + `#off` `OK` exit 0, 5 requests /
@@ -881,7 +884,8 @@ files were never modified; new runs add timestamped files.
 | `../opencode-smoke/llamacpp-q8kxl-32k-launch.json`, `llamacpp-q8kxl-32k-stderr.txt`, `opencode-validation.txt`, `machine-state-20261221-opencode-end.txt` | llama.cpp Q8 OpenCode smoke launch/server log, OpenCode config validation and final machine state |
 | `../cross-engine-eval-...` sibling paths | See repository map in [README.md](../README.md) |
 
-Scripts: `scripts/start_nemochonk.ps1`, `stop_nemochonk.ps1`,
+Scripts: `nemochonk.ps1` (one-file OpenCode launcher),
+`scripts/start_nemochonk.ps1`, `stop_nemochonk.ps1`,
 `config-resolve.ps1`, `config.example.json`, `run_cross_engine_eval.py`,
 `run_context_sweep.py` (now supports `--fallback-scale` for engines without
 `/tokenize`), `nemochonk_probes.py`, `sample-resources.ps1`,
