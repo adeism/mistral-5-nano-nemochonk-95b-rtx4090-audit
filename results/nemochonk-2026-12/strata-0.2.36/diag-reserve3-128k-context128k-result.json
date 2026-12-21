@@ -1,0 +1,62 @@
+{
+ "label": "diag-reserve3-128k-context128k",
+ "engine": "strata-0.2.36-compact (engine 0.1.88)",
+ "status": "OK",
+ "note": "Manual diagnostic prefill (max_tokens=1) on a fresh server after --set NCX_RESERVE_GIB=3.0; completed in 31.77 s. Cross-check for the 128K context-sweep row.",
+ "configured_context": 131072,
+ "settings": [
+  "NCX_RESERVE_GIB=3.0"
+ ],
+ "reserve_gib_engine": 3.0,
+ "request": {
+  "prompt_tokens": 120445,
+  "completion_tokens": 1,
+  "max_tokens": 1,
+  "cache_prompt": false,
+  "reasoning_effort": "low"
+ },
+ "response": {
+  "ok": true,
+  "finish_reason": "length",
+  "wall_s": 31.766,
+  "prompt_tokens": 120445,
+  "completion_tokens": 1,
+  "prefill_tok_s": 3814.6,
+  "timings": {
+   "cache_n": 0,
+   "prompt_n": 120445,
+   "prompt_ms": 31574.7,
+   "prompt_per_token_ms": 0.262,
+   "prompt_per_second": 3814.6,
+   "predicted_n": 1,
+   "predicted_ms": 13.4,
+   "predicted_per_token_ms": 13.38,
+   "predicted_per_second": 74.7,
+   "draft_n": 0,
+   "draft_n_accepted": 0
+  }
+ },
+ "samples_summary": {
+  "rows": 39,
+  "active_rows": 18,
+  "gpu_mem_used_min_mib": 15572.0,
+  "gpu_mem_used_max_mib": 22874.0,
+  "gpu_mem_free_min_mib": 1265.0,
+  "gpu_mem_free_max_mib": 8567.0,
+  "power_avg_w": 217.23,
+  "power_max_w": 252.36,
+  "pcie_gen_counts_active": {
+   "4": 18
+  }
+ },
+ "engine_log": {
+  "plan": "context 0.78 + trunk 4.33 + state 0.04 (kv_max 1.25 elastic) + scratch 2.30 + experts 12.83 (pool 4120) = 20.28 GiB of budget 23.28 GiB",
+  "pool": "5862 exact-size hot slots + 128 scratch (13.24 GiB VRAM), pinned RAM 30.48 GiB, pageable RAM 0.24 GiB",
+  "ready": "GPU used 21.48 GiB of 23.99 GiB; load 32.3s",
+  "device_used_gib_after_kv_map": 22.65
+ },
+ "raw_files": [
+  "diag-reserve3-128k-context128k-samples.csv",
+  "diag-reserve3-128k-context128k-engine.txt"
+ ]
+}

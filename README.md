@@ -66,11 +66,16 @@ configured).
   requantized) + Vision on CPU ran on the same RTX 4090: correctness gate
   **5/5**, decode **90.13 tok/s** mean (3 x 1,024; **3.54x** the llama.cpp Q8
   mean, cross-pack only), six-problem **6/6** at `low`/`high` but **5/6** at
-  `max` (`D=1060`), tools **2/2**, vision **4/4**. Calibrated sweep passed
-  **4K/32K/64K** (actual prompts 2,053/30,127/60,259, 3-depth needle; filled
-  decode 91.5/90.5/49.9 tok/s), but 64K attempt 2 prefill collapsed to
-  **363.4 tok/s** (TTFT 166.297 s), a fresh **128K** attempt was stopped
-  incomplete, and **256K was not completed**. Full detail:
+  `max` (`D=1060`), tools **2/2**, vision **4/4**. Default-reserve sweep passed
+  **4K/32K/64K** (actual prompts 2,053/30,127/60,259; filled decode
+  91.5/90.5/49.9 tok/s), but stalled at 128K: leaving only ~300–350 MiB free
+  VRAM collapsed H2D expert staging (28,672/120,444 tokens after 384 s;
+  PCIe Gen4 x16 throughout). **Headroom fix works:** fresh 262,144-context
+  servers with `NCX_RESERVE_GIB=3.0` passed **128K** (120,444 prompt,
+  prefill **3,625.8 tok/s**, filled decode **72.5 tok/s**, 3-depth needle
+  all pass) and with `=4.0` passed **256K** (240,844 prompt, **2,744.4
+  tok/s**, decode **67.5 tok/s**, all pass). 512K/1M, DMTP-5 and Ultra
+  untested. Full detail:
   [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
 
 Deep dives: **[docs/full-audit.md](docs/full-audit.md)** (full report) ·
@@ -340,24 +345,40 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
 | **4K** | 2,053 / 50.12% (reserve-clamped; 2 attempts) | 3,696.4 tok/s; 0.609 s | 91.5 tok/s | 0.719 s | 23,500 / 639 MiB | **all PASS** |
 | **32K** | 30,127 / 91.94% (2 attempts) | 4,753.7 tok/s; 6.516 s | 90.5 tok/s | 0.687 s | 23,772 / 367 MiB | **all PASS** |
 | **64K** | 60,259 / 91.95% (2 attempts) | 363.4 tok/s; 166.297 s | 49.9 tok/s | 9.969 s | 23,867 / 272 MiB | **all PASS** |
-| **128K** | TBD (Not Completed) — fresh attempt 120,443 tokens; stopped while reading | — | — | — | — | TBD (Not Completed) |
-| **256K/262K** | TBD (Not Completed) | Not run | — | — | — | TBD (Not Completed) |
+| **128K** | TBD in default-reserve run (stopped; see headroom fix below) | — | — | — | — | TBD (Not Completed) |
+| **256K/262K** | TBD in default-reserve run (see headroom fix below) | — | — | — | — | TBD (Not Completed) |
 
-- **Long-prompt cliff and caveats:** 64K attempt 1 (56,937 tokens) was fast
-  (TTFT 18.219 s; `pp-pool` PCIe 10.29 GiB/s), but attempt 2 (60,259 tokens)
-  collapsed to 166.297 s TTFT (`pp-pool` PCIe **1.18 GiB/s**). A same-server
-  128K calibration request was slower still (**0.30 GiB/s**, 135.30 s at
-  113,745 tokens), and the fresh-server 128K attempt (using the newly added
-  `--fallback-scale 1.059`) logged **1.24 GiB/s** (67.07 s for 83.39 GiB) and
-  had read only 12,288 of 120,443 tokens at 46.7 s when stopped. **256K was
-  never requested.** Immediate `--restart`
-  failed pinned-RAM allocation (`resource already mapped`); a full
-  `launch --stop` + fresh launch succeeded. `--kv q8_0` is ignored for
-  `.strata` packs (engine stayed `kv=bf16`). Vision ran on CPU; DMTP-5 not
-  downloaded/tested; Ultra not tested. Strata Compact can load at 262,144
-  configured context on this 24 GB card, but long-context speed is not
-  validated beyond 64K. Server stopped at the end (ports 18096–18099 free;
-  idle VRAM 1,094 used / 23,045 free MiB).
+- **Headroom fix (fresh 262,144-context servers, same sweep protocol):** a
+  default-reserve `--context 128k` re-test left only **296–349 MiB free** and
+  stalled at **28,672/120,444 tokens** after 384 s (live mean **83.65 tok/s**;
+  engine `pp-pool` **0.29 GiB/s**, 50,597 copies; PCIe **Gen4 x16** for all
+  186 reading samples; power 108.5–125.7 W). Raising engine reserve via
+  `--set NCX_RESERVE_GIB=3.0` / `4.0` fixed long prefills; both rows accepted
+  on attempt 1 and passed all 3-depth needle facts:
+
+| Tier | Reserve | Actual prompt / fill | Cold prefill & TTFT | Filled decode | Warm +~1K append | VRAM peak / min free | 3-depth needle |
+|---|---:|---:|---|---:|---|---:|---|
+| **128K** | `NCX_RESERVE_GIB=3.0` | 120,444 / 91.89% | **3,625.8 tok/s**; 33.547 s | 72.5 tok/s | 1.125 s (91.0 tok/s) | 22,858 / 1,281 MiB | **all PASS** |
+| **256K/262K** | `NCX_RESERVE_GIB=4.0` | 240,844 / 91.87% | **2,744.4 tok/s**; 88.250 s | 67.5 tok/s | 3.281 s (81.5 tok/s) | 23,098 / 1,041 MiB | **all PASS** |
+
+- **Long-prompt cliff and caveats:** default reserve allowed only 272–350 MiB
+  free VRAM at 64K/128K. 64K attempt 1 (56,937 tokens) was fast (TTFT
+  18.219 s; `pp-pool` PCIe 10.29 GiB/s), attempt 2 (60,259 tokens) slowed to
+  166.297 s TTFT (1.18 GiB/s); the default 128K re-test stalled at
+  28,672/120,444 tokens after 384 s (0.29 GiB/s; `--context 128k` alone did
+  not change the expert pool because elastic KV is automatic on ≤24.5 GiB
+  cards). With reserve 3.0, a same `--context 128k` diagnostic completed
+  120,445 tokens in 31.766 s (**3,814.6 tok/s**, min free 1,265 MiB, PCIe
+  Gen4 x16, power up to 252 W). Reserve shrinks the hot pool (6,732 →
+  5,862/5,387 slots; 47% → 41%/38%); tier/settings differ so filled decode
+  at 128K/256K (72.5/67.5) is not a single-variable comparison with 32K
+  (90.5). `--kv q8_0` is ignored for `.strata` packs (engine stayed
+  `kv=bf16`); `--restart`/relaunch ~3 s after stop failed pinned-RAM
+  allocation (`resource already mapped`, fell back to pageable/PACK; recorded
+  and not measured) — wait until `strata-nemochonk.exe` exits. Vision ran on
+  CPU; DMTP-5 not downloaded/tested; Ultra not tested; 512K/1M untested.
+  Server stopped at the end (ports 18096–18099 free; latest idle snapshot
+  1,358 MiB used / 22,781 MiB free; RAM 40,914 MiB used / 89,850 MiB free).
 
 ## Key Gotchas & limitations
 
@@ -386,13 +407,18 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   rows measured; **64K / 128K / 256K and 1M are untested (`TBD (Not Run)`)** —
   cached prefill ~160–178 tok/s makes a 256K prompt ~23–26 min alone, and cold
   pages add minutes. No llama.cpp long-context claim above 32K is made. Strata
-  Compact has its own partial sweep (4K/32K/64K pass; 128K incomplete; 256K
-  not completed) in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
+  Compact has its own sweeps in
+  [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md): default
+  reserve passed 4K/32K/64K and stalled at 128K; with `NCX_RESERVE_GIB=3.0`
+  (128K) / `4.0` (256K), both 128K and 256K passed; 512K/1M untested.
 - **Latest Strata rejects this GGUF:** Strata 0.2.36 (`strata-nemochonk`
   0.1.88) refuses the Unsloth `UD-Q8_K_XL` files (`strata launch --model-path`
   exit 5; engine reads `.strata` packs only). Its live numbers use a separate
   35.53 GiB Compact requantization — **not** a quant-only A/B with the
-  llama.cpp Q8 rows. DMTP-5, Ultra, and q8_0 KV were not validated there.
+  llama.cpp Q8 rows. Long-context Strata rows needed extra VRAM reserve
+  (`NCX_RESERVE_GIB=3.0` for 128K, `4.0` for 256K); default reserve left only
+  ~300 MiB free and collapsed at 128K. DMTP-5, Ultra, 512K/1M and
+  `NCX_KV_TYPE` were not validated there.
 - **Reasoning effort:** six-problem **6/6** at `low`, `high`, and `max` with
   enough output budget; completion tokens grow 631 → 1,473 → 2,424
   (30.7 → 58.6 → 93.0 s). A 2,048-token cap truncated `max` mid-reasoning, so
@@ -442,14 +468,16 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   left in place; shared component/launch files were written under
   `C:\Users\MSI\AppData\Local\Strata\`. Raw evidence includes the Q8 refusal
   (`launch-q8kxl-refusal.*`), launch configs, engine logs as `.txt`, eval,
-  probes and the partial 4K/32K/64K sweep.
+  probes, the default-reserve 4K/32K/64K sweep, the stalled default-reserve
+  128K diagnostic, and the reserve-adjusted 128K (`NCX_RESERVE_GIB=3.0`) /
+  256K (`4.0`) sweep rows plus diagnostics.
 - **Server state at end of audit:** No LLM server left running (both
   llama.cpp and Strata stopped). All ports 18096/18097/18098/18099 are free;
-  idle VRAM **1,094 MiB used / 23,045 MiB free**; RAM **39,122 MiB used /
-  91,642 MiB free** (~38.2 GiB used / ~89.5 GiB free) in the 08:22:31 end
-  snapshot after Strata shutdown. Unrelated Kiri and the `:8080` WSL app were
-  left running; no Muse/Qwen4/DeepSeek server was running at audit start, so
-  none was restored.
+  latest idle snapshot (2026-12-21 09:07:52, after reserve follow-up):
+  VRAM **1,358 MiB used / 22,781 MiB free**; RAM **40,914 MiB used /
+  89,850 MiB free**. Unrelated Kiri and the `:8080` WSL app were left
+  running; no Muse/Qwen4/DeepSeek server was running at audit start, so none
+  was restored.
 
 ## Related audit repositories
 
@@ -461,7 +489,7 @@ context standard:
 | [`muse-glimmer-1.5-30b-rtx4090-audit`](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit) | Multimodal image/video 30B audit: Q4/Q5 llama.cpp baseline, Q4-DFlash, Basalt-RTX40 NVFP4. Pick Muse for image/video input or highest local NVFP4/structured speed on this GPU. |
 | [`qwen4-35b-a3b-rtx4090-audit`](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit) | Daily 262K-context coding/agent driver: Swift IQ3_S + MTP on Strata 0.1.83; 262,144 default context. Pick Qwen4/Swift for routine long-context agent work. |
 | [`deepseek-v4.1-flash-1214-rtx4090-audit`](https://github.com/adeism/deepseek-v4.1-flash-1214-rtx4090-audit) | Memory-bound large-model feasibility: Strata-only context <=32K; official ISTA-DAS-Coder 20.93 tok/s mean or patched Strata 5.97 tok/s mean. Feasibility/quality work, not a daily driver. |
-| **This repository** (`mistral-5-nano-nemochonk-95b-rtx4090-audit`) | Mistral 5 Nano / NemoChonk Nano 95B-A7B Preview: 8-bit `UD-Q8_K_XL` lossless conversion (MXFP4 experts + BF16 rest), 95.2B total / 6.7B active, 1M-context multimodal MoE on llama.cpp with CPU expert offload. Latest Strata 0.2.36 rejects this GGUF and was tested separately with its own Compact `.strata` pack. Pick it to evaluate this model family, 8-bit MoE CPU+GPU offload on 24 GB, or Strata Compact feasibility. |
+| **This repository** (`mistral-5-nano-nemochonk-95b-rtx4090-audit`) | Mistral 5 Nano / NemoChonk Nano 95B-A7B Preview: 8-bit `UD-Q8_K_XL` lossless conversion (MXFP4 experts + BF16 rest), 95.2B total / 6.7B active, 1M-context multimodal MoE on llama.cpp with CPU expert offload. Latest Strata 0.2.36 rejects this GGUF and was tested separately with its own Compact `.strata` pack (128K/256K passed with extra VRAM reserve). Pick it to evaluate this model family, 8-bit MoE CPU+GPU offload on 24 GB, or Strata Compact feasibility. |
 
 Only one of these servers can own the GPU/ports at a time: this audit uses
 `:18096`; Muse/DeepSeek use `:18097`, Basalt `:18098`, Qwen4/Strata `:18099`.
@@ -476,7 +504,7 @@ Stop one before starting another.
 | [`patches/`](patches/) | [README.md](patches/README.md) - upstream provenance and patch index (no local patches) |
 | [`scripts/`](scripts/) | launch/stop helpers, portable config, eval/sweep/probe clients, vision asset generator |
 | [`assets/`](assets/) | `vision-test.png` deterministic QA image |
-| [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | llama.cpp and Strata 0.2.36 raw JSON/Markdown, copied configs/logs as `.txt`, provenance |
+| [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | llama.cpp and Strata 0.2.36 raw JSON/Markdown, copied configs/logs as `.txt`, default-reserve sweep, reserve-adjusted 128K/256K follow-up, provenance |
 | [`LICENSE`](LICENSE) | MIT for scripts/patches; CC BY 4.0 for reports/measurement data |
 
 ## License

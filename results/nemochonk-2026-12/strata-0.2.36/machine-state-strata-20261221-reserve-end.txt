@@ -1,0 +1,13 @@
+timestamp: 2026-12-21T09:07:52.7496059+07:00
+--- GPU ---
+name, memory.total [MiB], memory.used [MiB], memory.free [MiB], driver_version, utilization.gpu [%], power.draw [W], temperature.gpu
+NVIDIA GeForce RTX 4090, 24564 MiB, 1358 MiB, 22781 MiB, 616.92, 12 %, 32.90 W, 40
+--- RAM ---
+ram_total_mib=130764 ram_free_mib=89850 ram_used_mib=40914
+--- ports ---
+18096 free
+18097 free
+18098 free
+18099 free
+--- strata processes ---
+none

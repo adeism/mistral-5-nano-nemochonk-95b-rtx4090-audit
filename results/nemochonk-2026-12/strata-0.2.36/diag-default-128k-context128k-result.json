@@ -1,0 +1,49 @@
+{
+ "label": "diag-default-128k-context128k",
+ "engine": "strata-0.2.36-compact (engine 0.1.88)",
+ "status": "ABORTED_INCOMPLETE",
+ "note": "Manual diagnostic prefill (max_tokens=1) on a fresh server; operator stopped the request/server at 383.72 s. Not a completed context-sweep row. Live metrics at 382.8 s still showed prompt_read=28,672 of 120,444; engine pp_end logged 110.62 GiB uploaded at 0.29 GiB/s (50,597 copies).",
+ "configured_context": 131072,
+ "settings": [],
+ "reserve_gib_engine": 0.375,
+ "request": {
+  "prompt_tokens": 120444,
+  "max_tokens": 1,
+  "cache_prompt": false,
+  "reasoning_effort": "low"
+ },
+ "aborted_after_s": 383.72,
+ "live_last": {
+  "elapsed_s": 382.8,
+  "prompt_read": 28672,
+  "prompt_total": 120444,
+  "prefill_tok_s_mean": 83.65
+ },
+ "engine_log": {
+  "prefill_s": 383.72,
+  "uploaded_gib": 110.62,
+  "rate_gib_s": 0.29,
+  "expert_copies": 50597,
+  "device_used_gib_after_kv_map": 23.89,
+  "device_total_gib": 23.99
+ },
+ "samples_summary": {
+  "rows": 211,
+  "reading_rows": 186,
+  "gpu_mem_used_min_mib": 23790.0,
+  "gpu_mem_used_max_mib": 23843.0,
+  "gpu_mem_free_min_mib": 296.0,
+  "gpu_mem_free_max_mib": 349.0,
+  "power_avg_w": 111.72,
+  "pcie_gen_counts_reading": {
+   "4": 186
+  },
+  "pcie_width_counts_reading": {
+   "16": 186
+  }
+ },
+ "raw_files": [
+  "diag-default-128k-context128k-samples.csv",
+  "diag-default-128k-context128k-engine.txt"
+ ]
+}

@@ -105,7 +105,8 @@ Do not commit models, engine binaries, or unrelated artifacts here.
 - `docs/engines/llama-cpp.md` - llama.cpp-specific setup, flags, load evidence,
   measured results and memory analysis.
 - `docs/engines/strata-0.2.36.md` - latest Strata compatibility check (Q8 GGUF
-  refusal + separate Compact pack load/eval/probes/partial sweep).
+  refusal + separate Compact pack load/eval/probes, default-reserve sweep and
+  `NCX_RESERVE_GIB` headroom follow-up for 128K/256K).
 - `docs/engines/comparison-matrix.md` - local vs upstream claims matrix,
   engine support/readiness, and explicit `TBD (Not Run)` rows for untested
   engines/options.
@@ -132,9 +133,10 @@ Do not commit models, engine binaries, or unrelated artifacts here.
   copied launch config/server logs (logs stored as `.txt`).
 - `results/nemochonk-2026-12/strata-0.2.36/` - Strata Q8 refusal/scan/launch
   plans, Compact launch configs/choices, engine logs copied as `.txt`, eval,
-  probes, partial 4K/32K/64K context sweep JSON/Markdown, models/props/metrics
-  snapshots, end machine state. Existing result files are never modified; new
-  runs add timestamped files.
+  probes, default-reserve 4K/32K/64K context sweep, stalled default-reserve
+  128K diagnostics, reserve-adjusted 128K/256K context sweeps and diagnostics
+  (`NCX_RESERVE_GIB`), models/props/metrics snapshots, end machine states.
+  Existing result files are never modified; new runs add timestamped files.
 - `logs/` (gitignored) - generated launch configs, server logs, PID files.
 - `LICENSE` - MIT for scripts/patches; CC BY 4.0 for reports/data.
 
@@ -250,24 +252,71 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   2 prefill **363.4 tok/s**, TTFT **166.297 s** (pp-pool PCIe **1.18 GiB/s**);
   filled decode **49.9** (`cache_n=57,344`); warm +982 TTFT 9.969 s; VRAM
   23,867 / 272; pass.
-- **128K/256K not completed:** same-server 128K calibration reached 113,745
-  tokens at **0.30 GiB/s** (135.30 s) and was stopped; fresh 08:18:41 server
-  attempt with the new `--fallback-scale 1.059` landed in band at 120,443 actual,
-  mapped 1.172 GiB KV, shrank hot slots 6,732 -> 6,455, logged pp-pool
-  **1.24 GiB/s** at 67.07 s, and was stopped at 12,288 read / 46.7 s
-  (~238–325 tok/s); no completed row. **256K was never requested.**
-- **Operational caveats:** immediate `--restart` failed pinned-RAM allocation
-  (`resource already mapped`); full `launch --stop` + fresh launch fixed it.
-  `--kv q8_0` is ignored for `.strata` packs (engine arg list lacks `--kv`,
-  log `kv=bf16`). VRAM headroom at 64K only 272 MiB. Upstream v0.2.36 RTX
-  4090 Compact 128K claims (114.84 plain / 210.3 DMTP-5, Linux/CUDA 12.8) not
-  reproduced.
-- **End state:** Strata stopped with `STRATA_DATA_DIR=D:\Strata0236
-  strata launch --stop`; ports 18096–18099 free; no `strata-*` /
-  `serve.server` / `strata_control.runtime` processes; idle VRAM **1,094 used
-  / 23,045 free MiB**; RAM 39,122 used / 91,642 free MiB; unrelated `:8080`
-  app and Kiri left running; original 0.1.83 terminal left in place. Raw:
-  `results/nemochonk-2026-12/strata-0.2.36/`; full report
+- **128K/256K default-reserve attempts not completed:** same-server 128K
+  calibration reached 113,745 tokens at **0.30 GiB/s** (135.30 s) and was
+  stopped; fresh 08:18:41 server attempt with the new `--fallback-scale 1.059`
+  landed in band at 120,443 actual, mapped 1.172 GiB KV, shrank hot slots
+  6,732 -> 6,455, logged pp-pool **1.24 GiB/s** at 67.07 s, and was stopped at
+  12,288 read / 46.7 s (~238–325 tok/s); no completed row. **256K was never
+  requested** in that run.
+- **Headroom follow-up (default reserve stall):** fresh `--context 128k` server
+  (engine reserve 0.375 GiB) READY used 23.21 GiB of 23.99 GiB; KV map 1.172
+  GiB after hot pool 6,732 -> 6,502 (freed 0.484 GiB) -> device used 23.89 GiB.
+  `nvidia-smi` showed 23,790–23,843 MiB used / **296–349 MiB free** during
+  reading, PCIe **Gen4 x16 in all 186 reading samples**, 100% util, 108.5–125.7
+  W (avg 111.7 W). At 382.8 s only **28,672 of 120,444 tokens** were read
+  (mean 83.65 tok/s); engine pp_end logged **110.62 GiB in 383.72 s = 0.29
+  GiB/s**, 50,597 copies; stopped/aborted (not a completed row). Consistent
+  with Windows WDDM VRAM paging/back-pressure (no OS page counter sampled).
+  Raw: `diag-default-128k-context128k-result.json`, `-samples.csv`,
+  `-engine.txt`. `--context 128k` alone did not change the pool.
+- **Reserve fix (fresh 262,144-context servers, same sweep protocol +
+  `--fallback-scale 1.059`, attempt 1 accepted, 3-depth needle all pass):**
+  - **128K, `--set NCX_RESERVE_GIB=3.0`**
+    (`context-sweep-reserve3/context-sweep-20261221-090209.json`): actual
+    120,444 / 91.89%; prefill **3,625.8 tok/s**, TTFT 33.547 s (wall 35.141 s;
+    129 completion, `stop`); filled decode **72.5** (256, `length`,
+    `cache_n=118,784`, TTFT 0.906 s); warm prompt 121,461, TTFT 1.125 s
+    (2,900.9 tok/s), decode 91.0, completion 445 `stop`, `WARM_ACK`; VRAM
+    22,858 / min free 1,281 MiB; duration 46.94 s. READY 21.40 GiB, reserve
+    3.000 GiB, pool 5,862 hot slots (13.24 GiB), pinned RAM 30.48 GiB, KV map
+    1.172 GiB -> device used 22.59 GiB; engine PCIe 451.26 GiB in 33.23 s =
+    13.58 GiB/s, 207,500 copies.
+  - **256K/262K, `--set NCX_RESERVE_GIB=4.0`**
+    (`context-sweep-256k-reserve4/context-sweep-20261221-090531.json`): actual
+    240,844 / 91.87%; prefill **2,744.4 tok/s**, TTFT 88.250 s (wall 90.281 s;
+    140 completion, `stop`); filled decode **67.5** (256, `length`,
+    `cache_n=237,568`, TTFT 2.297 s); warm prompt 241,861, TTFT 3.281 s
+    (1,436.3 tok/s), decode 81.5, completion 556 `stop`, `WARM_ACK`; VRAM
+    23,098 / min free 1,041 MiB; duration 107.69 s. READY 20.40 GiB, reserve
+    4.000 GiB, pool 5,387 hot slots (12.24 GiB), pinned RAM 30.48 GiB, KV map
+    2.312 GiB -> device used 22.71 GiB; engine PCIe 931.36 GiB in 87.75 s =
+    10.61 GiB/s, 429,783 copies; warm short prefill 23.21 GiB / 2.99 s = 7.75
+    GiB/s.
+  - **Same 128K-context diagnostic with reserve 3.0**
+    (`diag-reserve3-128k-context128k-*`): 120,445 tokens in **31.766 s =
+    3,814.6 tok/s**, min free 1,265 MiB, PCIe Gen4 x16, power up to 252.4 W.
+- **Operational caveats:** immediate `--restart`, and even relaunch ~3 s after
+  `launch --stop` while the old engine was still exiting, failed pinned-RAM
+  allocation (`resource already mapped`; fell back to pageable/PACK; 09:04:00
+  section saved as `engine-compact-256k-reserve4-pinned-fail-attempt.txt`, not
+  measured). Wait until no `strata-nemochonk.exe` remains; fresh launch then
+  showed `pinned RAM 30.48 GiB, pageable RAM 0.24 GiB`. `--kv q8_0` is ignored
+  for `.strata` packs (args lack `--kv`, log `kv=bf16`); `NCX_KV_TYPE` env
+  exists as auto-fallback but untested here. Reserve shrinks hot pool 6,732 ->
+  5,862/5,387 (47% -> 41%/38%); filled decode 72.5/67.5 at 128K/256K vs 90.5
+  at 32K (different settings, single runs); 128K used reserve 3.0, 256K 4.0
+  (no single reserve across both; 128K not re-run at 4.0). 512K/1M, DMTP-5,
+  Ultra untested; upstream RTX 4090 128K claims (114.84 plain / 210.3 DMTP-5,
+  Linux/CUDA 12.8) not exactly reproduced (local prefill 3,625.8 tok/s, plain
+  decode 72.5).
+- **End state:** latest snapshot 09:07:52: Strata stopped, ports 18096–18099
+  free, no `strata-*` / `serve.server` / `strata_control.runtime` processes;
+  idle VRAM **1,358 used / 22,781 free MiB**; RAM **40,914 used / 89,850 free
+  MiB** (`machine-state-strata-20261221-reserve-end.txt`; earlier 08:22
+  snapshot 1,094/23,045 MiB in `machine-state-strata-20261221-end.txt`).
+  Unrelated `:8080` app and Kiri left running; original 0.1.83 terminal left
+  in place. Raw: `results/nemochonk-2026-12/strata-0.2.36/`; full report
   `docs/engines/strata-0.2.36.md`.
 
 ## Context standard for all testing (updated 2026-12-19)
@@ -389,23 +438,33 @@ reporting rule:
   ```powershell
   $env:STRATA_DATA_DIR = 'D:\Strata0236'
   & 'D:\Strata0236\terminal\current\bin\strata.cmd' launch `
-    --family nemochonk --model Compact --context 32k `
+    --family nemochonk --model Compact --context 256k `
     --data-dir D:\Strata0236\data --port 18096 --parallel 1 `
     --api-key local --tune skip --access local --vision cpu `
-    --no-tui --yes
+    --no-tui --yes --set NCX_RESERVE_GIB=3.0
   & 'D:\Strata0236\terminal\current\bin\strata.cmd' launch --stop
   Remove-Item Env:STRATA_DATA_DIR
   ```
-  For the sweep, `--context 256k` was launched fresh; API calls used model
+  **Long-context headroom (2026-12-21):** on this 24 GB Windows desktop,
+  default reserve (0.375 GiB) stalls long prefills (128K left ~300 MiB free
+  and collapsed to 0.29 GiB/s even with PCIe Gen4 x16). Use
+  `--set NCX_RESERVE_GIB=3.0` for 128K or `4.0` for 256K on fresh
+  `--context 256k` servers; verify engine log `reserve 3.000/4.000 GiB`,
+  `READY` and the reduced hot pool (5,862 / 5,387 slots), and keep
+  `--set NCX_RESERVE_GIB=...` in the launch command/JSON env. Do not expect
+  `--context 128k` alone to fix it (elastic KV is auto on ≤24.5 GiB cards),
+  and `--kv`/`--kv q8_0` do nothing for `.strata` packs. API calls used model
   `nemochonk-compact`, `Authorization: Bearer local`, top-level
   `reasoning_effort=low`, temp 1.0/top_p 1.0/top_k 0/min_p 0.005 and
   `run_context_sweep.py --fallback-scale 1.059`. Wait for the engine log
-  `READY:` line (and VRAM ~23+ GiB) before sending requests; stop the server
-  when done. Engine logs are in the shared
+  `READY:` line (and VRAM headroom) before sending requests; before
+  relaunching, wait until **no `strata-nemochonk.exe` / `serve.server`
+  process remains** after `launch --stop` (otherwise pinned-RAM allocation
+  fails with `resource already mapped` and experts fall back to
+  pageable/PACK — do not measure that state). Engine logs are in the shared
   `C:\Users\MSI\AppData\Local\Strata\launch\compact-*.engine.log`; copied
   evidence goes to `results/nemochonk-2026-12/strata-0.2.36/` with `.txt`
-  extension (repo ignores `*.log`). Do not kill unrelated processes; full
-  stop/start is needed after a failed pinned-RAM `--restart`.
+  extension (repo ignores `*.log`). Do not kill unrelated processes.
 
 ## Pre-commit checks
 

@@ -129,7 +129,7 @@ Raw: `probes-llamacpp-20261221-080805.json` (engine label records Strata
 scored 5/6 on Compact (`D=1060`); `low`/`high` were 6/6 and other gates
 passed. This one suite is not a general quality verdict for the Compact pack.
 
-## Calibrated context sweep (262,144-context server)
+## Calibrated context sweep (262,144-context server, default reserve)
 
 Strata has no `/tokenize` endpoint, so the sweep uses its usage-based
 fallback (8000-char sample with `max_tokens=1`, then full cold request; up to
@@ -139,7 +139,9 @@ temp 1.0, top_p 1.0, top_k 0, min_p 0.005, `decode_tokens=256`,
 `warm_append_tokens=1000`, `reserve_tokens=2048`, timeout 1200 s. Raw:
 `context-sweep/context-sweep-20261221-081127.json` (+ `.md`), produced by the
 fresh successful 262K run (engine log section `08:10:54`; 4K/32K/64K rows
-only).
+only). **The 128K/256K gaps here were caused by default VRAM headroom, not
+context support; see the reserve follow-up below for completed 128K/256K
+rows.**
 
 | Tier | Actual prompt / fill (attempts) | Cold prefill & TTFT | Filled-context decode | Warm prefix + ~1K append | VRAM peak / min free | 3-depth needle |
 |---|---:|---|---:|---|---:|---|
@@ -162,9 +164,10 @@ Observations and caveats:
   49.9/41.6 tok/s. Engine log for that prefill: `[pp-pool] PCIe ... 1.18 GiB/s
   (1.27 GB/s)` versus `15.75`/`16.01 GiB/s` at 28,491/30,127 tokens and
   `10.29 GiB/s` at attempt 1 (56,937); VRAM headroom at 64K was only 272 MiB
-  (`elastic pool shrink`/restore events). The cause was not isolated; do not
-  extrapolate these numbers as a clean 128K/256K throughput claim.
-- **128K attempts (incomplete, no sweep row written):** on the same 08:10:54
+  (`elastic pool shrink`/restore events). The follow-up below identifies VRAM
+  headroom as the cause; treat these default-reserve numbers as the historical
+  record, not a clean 128K/256K throughput claim.
+- **128K attempts (default reserve; incomplete, no sweep row written):** on the same 08:10:54
   server, right after the slow 64K tier, a calibration request reached
   `pos 113745` and the engine logged `[pp-pool] PCIe ... 41.08 GiB ... in
   135.30s = 0.30 GiB/s` (section `08:10:54`, log line 71); the sweep process
@@ -174,8 +177,8 @@ Observations and caveats:
   1.172 GiB KV and shrank hot slots 6,732 -> 6,455, logged `[pp-pool] PCIe
   ... 83.39 GiB ... in 67.07s = 1.24 GiB/s`, and live metrics showed only
   12,288 prompt tokens read at 46.7 s (238–325 tok/s mean) when it was
-  stopped. **256K was never requested.** These remain unvalidated for Strata
-  Compact on this machine, even though the engine accepts `--ctx 262144`.
+  stopped. **256K was never requested in that default run.** The reserve
+  follow-up below completes both tiers once enough VRAM headroom is kept.
 - **Pinned-RAM restart bug observed:** restarting immediately with
   `--restart` from the 32K launch gave `pinned RAM tier: 30.48 GiB allocation
   failed (resource already mapped); backing off ... experts remain on
@@ -185,27 +188,121 @@ Observations and caveats:
 - **`--kv q8_0` is ignored for `.strata` packs:** `PACK_ENGINE_FLAGS` omits
   `kv`; a launch attempt logged engine args without `--kv` and the engine
   started with `kv=bf16` (log section `08:20:45`). No q8_0/q4_0 KV result.
-- **VRAM pressure:** 24 GB card + desktop headroom is tight; 64K sweep left
-  **272 MiB free** VRAM (sweep JSON peak 23,867 MiB). The 24 GB card can load
-  the Compact pack at 262K context, but the long-prompt slowdown is a real
-  operational limitation pending further tuning (e.g. smaller VRAM expert
-  budget, lower context, or a different `--vram-gpu`/host configuration;
-  untested).
+- **VRAM headroom was the blocking setting (default reserve):** 24 GB card +
+  desktop headroom is tight; this default run left **272 MiB free** VRAM at
+  64K (sweep JSON peak 23,867 MiB), and later default-reserve probes collapsed
+  to 0.29–1.24 GiB/s. The follow-up below shows the fix: keep 3.0 GiB
+  (`NCX_RESERVE_GIB=3.0`) for 128K or 4.0 GiB for 256K; both tiers then
+  complete with the 3-depth needle passing. The bullets and table above
+  remain the default-reserve record.
 - **No DMTP-5 result:** launch kept `drafting=off` on this setup; the 1 GiB
   DMTP5 shard was not downloaded. Upstream release notes list RTX 4090
   Compact 128K writing at 114.84 tok/s plain / 210.3 DMTP-5 (Linux, CUDA
   12.8, official benchmark) — **upstream claim, not reproduced here**.
 - **Server stopped at end:** Strata `launch --stop` stopped the Compact server;
   ports 18096–18099 are free and no `strata-nemochonk`, `strata-vision`,
-  `serve.server` or `strata_control.runtime` processes remain. End snapshot:
-  idle VRAM **1,094 MiB used / 23,045 MiB free**, RAM **39,122 MiB used /
-  91,642 MiB free** (`machine-state-strata-20261221-end.txt`). Unrelated app
-  on `:8080` was left running; the original Strata 0.1.83 terminal
-  installation was left in place.
+  `serve.server` or `strata_control.runtime` processes remain. Latest end
+  snapshot (follow-up, 09:07:52): idle VRAM **1,358 MiB used / 22,781 MiB
+  free**, RAM **40,914 MiB used / 89,850 MiB free**
+  (`machine-state-strata-20261221-reserve-end.txt`; earlier default-sweep
+  snapshot 1,094/23,045 MiB is in `machine-state-strata-20261221-end.txt`).
+  Unrelated app on `:8080` was left running; the original Strata 0.1.83
+  terminal installation was left in place.
 - **No controlled A/B vs llama.cpp Q8:** different pack/quant, engine,
   runtime, launch flags and KV behavior. Strata Compact's 32K decode
   90.13 tok/s vs llama.cpp Q8 25.43 tok/s is 3.54x **cross-pack**, not a
   quant-only comparison.
+
+## Headroom follow-up: 128K and 256K pass with `NCX_RESERVE_GIB`
+
+**Diagnosis (default reserve re-test).** A fresh server launched with
+`--context 128k` (default engine reserve `0.375 GiB`; engine 0.1.88) was sent
+a ~120K-token prompt (`max_tokens=1`, temp 0, `cache_prompt:false`). READY
+used **23.21 GiB of 23.99 GiB**; mapping KV for 120,444 tokens mapped
+**1.172 GiB** after `hot slots 6732 -> 6502` (freed 0.484 GiB), so device used
+reached **23.89 GiB of 23.99 GiB**. `nvidia-smi` showed **23,790–23,843 MiB
+used and only 296–349 MiB free** throughout reading; GPU util 100%, power
+108.5–125.7 W (avg 111.7 W), SM 2,760–2,775 MHz, mem 10,251 MHz. The PCIe link
+was **Gen4 x16 for all 186 reading samples** (width x16 throughout), so the
+link did not downshift. The engine's `[pp-pool] PCIe during the prefill`
+collapsed to **0.29 GiB/s** (110.62 GiB in 383.72 s, 50,597 expert copies);
+at 382.8 s live metrics showed only **28,672 of 120,444 prompt tokens read**
+(mean 83.65 tok/s) and the run was stopped (not a completed sweep row). Raw:
+`diag-default-128k-context128k-result.json`, `-samples.csv`, `-engine.txt`.
+This is consistent with Windows WDDM VRAM paging / shared-memory pressure
+when only ~300 MiB is free (not confirmed with an OS page counter, but the
+engine's own code/comments cite ~1 GiB free as the WDDM danger threshold).
+
+- `--context 128k` alone did not help: elastic KV is auto-enabled on
+  ≤24.5 GiB cards, so the hot pool was identical (6,732 slots / 15.09 GiB) to
+  the 262K-context run; only `kv_max` changed (1.25 vs 2.50 GiB reserved).
+- `--kv q8_0` is not a usable fix for `.strata` packs (see earlier); the
+  engine env knob `NCX_KV_TYPE=q8_0` exists as an auto-fallback when the plan
+  is tight, but was not used or tested here.
+
+**Fix and completed sweep rows.** Fresh 262,144-context servers were started
+with extra engine reserve via `strata launch --set NCX_RESERVE_GIB=3.0` (128K
+tier) and `=4.0` (256K tier); same sweep protocol and `--fallback-scale 1.059`
+as the default run, timeout 300 s. Both prompts were accepted on attempt 1 and
+passed all 3-depth needle facts (`service_codename CEDAR-HARBOR`,
+`incident_id INC-40917`, `bound_port 18427`, `failover_region eu-north-2`,
+`checksum a91f4c`, `recovery_token RT-58231`):
+
+| Tier (config) | Reserve | Actual prompt / fill | Cold prefill & TTFT | Filled decode | Warm +~1K append | VRAM peak / min free | 3-depth needle |
+|---|---:|---:|---|---:|---|---:|---|
+| **128K** (262,144) | `NCX_RESERVE_GIB=3.0` | 120,444 / **91.89%** (target 120,586; attempt 1 accepted) | **3,625.8 tok/s**, TTFT **33.547 s** (wall 35.141 s; 129 completion, `stop`, 72 reasoning) | **72.5 tok/s** (256, `length`, `cache_n=118,784`; TTFT 0.906 s, wall 4.437 s) | prompt 121,461, +~1K tokens, TTFT **1.125 s** (2,900.9 tok/s), decode 91.0 tok/s, completion 445 `stop`, `WARM_ACK` true, wall 5.985 s | 22,858 / **1,281 MiB** | **all PASS** |
+| **256K/262K** (262,144) | `NCX_RESERVE_GIB=4.0` | 240,844 / **91.87%** (target 241,172; attempt 1 accepted) | **2,744.4 tok/s**, TTFT **88.250 s** (wall 90.281 s; 140 completion, `stop`, 83 reasoning) | **67.5 tok/s** (256, `length`, `cache_n=237,568`; TTFT 2.297 s, wall 6.093 s) | prompt 241,861, +4,293 tokens, TTFT **3.281 s** (1,436.3 tok/s), decode 81.5 tok/s, completion 556 `stop`, `WARM_ACK` true, wall 9.937 s | 23,098 / **1,041 MiB** | **all PASS** |
+
+- **128K row details** (`context-sweep-reserve3/context-sweep-20261221-090209.json`,
+  duration 46.94 s): READY **21.40 GiB of 23.99 GiB** used; engine plan
+  `context 0.78 + trunk 4.33 + state 0.04 (kv_max 2.50 elastic) + scratch
+  2.30 + experts 12.83 (pool 4120) = 20.28 GiB of budget 23.28 GiB` with
+  `reserve 3.000 GiB`; POOL **5,862 hot slots** + 128 scratch (13.24 GiB
+  VRAM), pinned RAM 30.48 GiB, pageable 0.24 GiB; KV mapped 1.172 GiB →
+  device used **22.59 GiB**; `[pp-pool] PCIe ... 451.26 GiB in 33.23 s =
+  13.58 GiB/s (14.58 GB/s), 207,500 expert copies`. Calibration attempt 1
+  hit the band; `tokenize_probe` returned "not found" (usage-fallback path).
+- **256K row details** (`context-sweep-256k-reserve4/context-sweep-20261221-090531.json`,
+  duration 107.69 s): READY **20.40 GiB of 23.99 GiB** used; plan experts
+  11.83 GiB (`reserve 4.000 GiB`), POOL **5,387 hot slots** + 128 scratch
+  (12.24 GiB VRAM), pinned RAM 30.48 GiB, pageable 0.24 GiB; KV mapped
+  2.312 GiB → device used **22.71 GiB**; `[pp-pool] PCIe ... 931.36 GiB in
+  87.75 s = 10.61 GiB/s (11.40 GB/s), 429,783 expert copies`; the warm
+  request's short prefill logged 23.21 GiB in 2.99 s = 7.75 GiB/s.
+- **Same 128K-context cross-check with reserve 3.0**
+  (`diag-reserve3-128k-context128k-result.json` / `-samples.csv`): fresh
+  `--context 128k` server, 120,445-token prompt (`max_tokens=1`) completed in
+  **31.766 s = 3,814.6 tok/s**; READY 21.48 GiB used, POOL 5,862 slots,
+  device used 22.65 GiB after 1.172 GiB KV map, `nvidia-smi` min free
+  **1,265 MiB**, PCIe Gen4 x16, power up to 252.4 W (avg 217.2 W including
+  start-up samples). Same context/prompt class as the stalled default run
+  (28,672/120,444 tokens in 383.7 s, mean 83.65 tok/s, 0.29 GiB/s): roughly
+  **45× faster prefill mean and ~47× higher H2D rate** with the reserve fix.
+- **Costs/caveats:** extra reserve shrinks the hot pool (6,732 → 5,862 /
+  5,387 slots; 47% → 41% / 38% of experts); filled-context decode was
+  72.5 / 67.5 tok/s at 128K/256K (vs 90.5 at 32K on the earlier default run —
+  different tier and settings, not a single-variable decode comparison).
+  The 128K row uses reserve 3.0 and the 256K row 4.0; no single reserve was
+  tested across both tiers and 128K was not re-run with 4.0. Each row is one
+  sweep run; no repeated timing samples. 512K/1M untested; DMTP-5 and Ultra
+  untested.
+- **Launcher plan vs engine log:** the launcher's JSON `nemochonk_plan` still
+  shows the generic ~15 GiB hot-expert plan (`vram_use_gib 21.89`); the
+  engine log (`reserve 3.000/4.000 GiB`) is authoritative for the reduced
+  pool and READY values (21.40 / 20.40 GiB).
+- **Pinned-RAM race still applies:** a launch started ~3 s after
+  `launch --stop` (while the previous engine had not fully exited) logged
+  `pinned RAM tier: 30.48 GiB allocation failed (resource already mapped);
+  backing off ... pinned RAM 0.00 GiB` and fell back to pageable/PACK
+  (`engine-compact-256k-reserve4-pinned-fail-attempt.txt`, 09:04:00); that
+  attempt was not measured. Waiting until no `strata-nemochonk.exe` remained
+  and relaunching succeeded with `pinned RAM 30.48 GiB, pageable RAM 0.24
+  GiB` (09:04:59). Always verify the engine process is gone before relaunch.
+- **End state:** latest snapshot 2026-12-21T09:07:52+07:00: ports 18096–18099
+  free, no `strata-nemochonk`, `strata-vision`, `serve.server` or
+  `strata_control.runtime` processes; idle VRAM **1,358 MiB used / 22,781 MiB
+  free**; RAM **40,914 MiB used / 89,850 MiB free**
+  (`machine-state-strata-20261221-reserve-end.txt`).
 
 ## Artifact index (`results/nemochonk-2026-12/strata-0.2.36/`)
 
@@ -234,3 +331,25 @@ lines normalized; measured values are unchanged.
   `models-strata-256k.json`, `machine-state-strata-20261221-end.txt`
 - `strata-version.txt`, `strata-engines.txt`, `strata-doctor.txt`,
   `update-check-v0.2.36.json`
+- Reserve follow-up sweeps: `context-sweep-reserve3/context-sweep-20261221-090209.json`
+  + `.md` (128K, reserve 3.0) and
+  `context-sweep-256k-reserve4/context-sweep-20261221-090531.json` + `.md`
+  (256K, reserve 4.0)
+- Default-reserve diagnostics: `diag-default-128k-context128k-result.json`,
+  `diag-default-128k-context128k-samples.csv`,
+  `diag-default-128k-context128k-engine.txt`; reserve-3.0 cross-check:
+  `diag-reserve3-128k-context128k-result.json`,
+  `diag-reserve3-128k-context128k-samples.csv`,
+  `diag-reserve3-128k-context128k-engine.txt`
+- Reserve-run engine logs: `engine-compact-256k-reserve3-128k.txt`,
+  `engine-compact-256k-reserve4-256k.txt`,
+  `engine-compact-256k-reserve4-pinned-fail-attempt.txt` (unmeasured pinned-RAM
+  fallback launch)
+- Reserve launch/choice snapshots: `launch-compact-256k-reserve3.json`,
+  `launch-compact-256k-reserve4.json`,
+  `choices-compact-256k-reserve3.json`, `choices-compact-256k-reserve4.json`;
+  API snapshots: `models-strata-256k-reserve3.json`,
+  `models-strata-256k-reserve4.json`,
+  `metrics-strata-256k-reserve3-after128k.json`,
+  `metrics-strata-256k-reserve4-after256k.json`,
+  `machine-state-strata-20261221-reserve-end.txt`

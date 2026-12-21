@@ -73,11 +73,16 @@ pack (35.53 GiB) + Vision on CPU: eval **5/5**, decode **90.13 tok/s** mean
 (3 x 1,024; cross-pack 3.54x, **not** a controlled A/B), six-problem
 **6/6** at low/high and **5/6** at max, tools **2/2**, vision **4/4**;
 calibrated sweep **4K/32K/64K pass** (actual prompts 2,053/30,127/60,259;
-filled decode 91.5/90.5/49.9 tok/s) followed by a long-prompt cliff at 64K
-attempt 2 (prefill 363.4 tok/s, TTFT 166.297 s); a fresh **128K** attempt was
-stopped incomplete and **256K was never requested**. See §11 and
-[engines/strata-0.2.36.md](engines/strata-0.2.36.md); raw evidence under
-`results/nemochonk-2026-12/strata-0.2.36/`.
+filled decode 91.5/90.5/49.9 tok/s); default-reserve 128K stalled (28,672 of
+120,444 tokens after 384 s, engine 0.29 GiB/s, only 296–349 MiB free; PCIe
+Gen4 x16 throughout) and 256K was not completed. **Headroom fix:** fresh
+262,144-context servers with `--set NCX_RESERVE_GIB=3.0` (128K) and `4.0`
+(256K) passed both tiers on attempt 1 with all 3-depth needle facts:
+**128K** 120,444 prompt, prefill **3,625.8 tok/s**, filled decode 72.5 tok/s;
+**256K** 240,844 prompt, prefill **2,744.4 tok/s**, filled decode 67.5 tok/s.
+`--context 128k` alone did not fix it; 512K/1M, DMTP-5 and Ultra remain
+untested. See §11 and [engines/strata-0.2.36.md](engines/strata-0.2.36.md);
+raw evidence under `results/nemochonk-2026-12/strata-0.2.36/`.
 
 ## 2. Upstream model and the "8-bit" `UD-Q8_K_XL` quant
 
@@ -494,15 +499,17 @@ configured context, `--vision cpu`, `--parallel 1`, top-level
 `reasoning_effort=low`, temp 1.0, top_p 1.0, top_k 0, min_p 0.005,
 `decode_tokens=256`, `warm_append_tokens=1000`, `reserve_tokens=2048`,
 timeout 1200 s. Raw: `context-sweep/context-sweep-20261221-081127.json`
-(+ `.md`), which contains only the three completed 4K/32K/64K rows.
+(+ `.md`), which contains only the default-reserve 4K/32K/64K rows; the
+headroom follow-up below completes 128K and 256K (fresh servers with extra
+reserve).
 
 | Tier | Actual prompt / fill (attempts) | Cold prefill & TTFT | Filled-context decode | Warm +~1K append | VRAM peak / min free | 3-depth needle |
 |---|---:|---|---:|---|---:|---|
 | **4K** | 2,053 / 50.12% (reserve-clamped target 2,048; attempt 1 1,985 rejected) | **3,696.4 tok/s**, TTFT 0.609 s (wall 1.516 s; 103 completion, `stop`) | **91.5 tok/s** (256, `length`, `cache_n=0`; wall 3.453 s) | +1,006, TTFT 0.719 s (4,823.2 tok/s), decode 120.9, `WARM_ACK` true | 23,500 / 639 MiB | **all PASS** |
 | **32K** | 30,127 / 91.94% (target 30,146; attempt 1 28,491 rejected) | **4,753.7 tok/s**, TTFT 6.516 s (wall 7.703 s; 129 completion, `stop`) | **90.5 tok/s** (256, `length`, `cache_n=28,672`; wall 3.391 s) | +995, TTFT 0.687 s (4,227.5 tok/s), decode 121.1, `WARM_ACK` true | 23,772 / 367 MiB | **all PASS** |
 | **64K** | 60,259 / 91.95% (target 60,293; attempt 1 56,937 rejected) | **363.4 tok/s**, TTFT 166.297 s (wall 168.234 s; 129 completion, `stop`) | **49.9 tok/s** (256, `length`, `cache_n=57,344`; wall 13.000 s) | +982, TTFT 9.969 s (420.7 tok/s), decode 41.6, `WARM_ACK` true | 23,867 / 272 MiB | **all PASS** |
-| **128K** | **TBD (Not Completed)** — fresh attempt 120,443 tokens (band 117,965–124,518); earlier same-server calibration 113,745 | fresh stopped while reading (12,288 read at 46.7 s; 238–325 tok/s mean; `pp-pool` 1.24 GiB/s at 67.07 s); same-server attempt 0.30 GiB/s / 135.30 s | — | — | — | **TBD (Not Completed)** |
-| **256K/262K** | **TBD (Not Completed)** | Not run | — | — | — | **TBD (Not Completed)** |
+| **128K** | **TBD (Not Completed, default reserve)** — fresh attempt 120,443 tokens (band 117,965–124,518); earlier same-server calibration 113,745; see follow-up | fresh stopped while reading (12,288 read at 46.7 s; 238–325 tok/s mean; `pp-pool` 1.24 GiB/s at 67.07 s); same-server attempt 0.30 GiB/s / 135.30 s | — | — | — | **TBD (Not Completed)** |
+| **256K/262K** | **TBD (Not Completed, default reserve)**; see follow-up | Not run in default run | — | — | — | **TBD (Not Completed)** |
 
 - **Long-prompt cliff:** 64K attempt 1 (56,937 tokens) was fast — wall
   20.375 s, TTFT 18.219 s, `pp-pool` PCIe **10.29 GiB/s** — but attempt 2
@@ -524,8 +531,11 @@ timeout 1200 s. Raw: `context-sweep/context-sweep-20261221-081127.json`
 - **Pinned-RAM restart bug:** immediate `--restart` at 08:09:49 failed with
   `pinned RAM tier: 30.48 GiB allocation failed (resource already mapped);
   backing off` down to 0 GiB pinned and expert staging failed; that run was
-  not used. Full `launch --stop`, wait and fresh launch succeeded with
-  pinned RAM 30.48 GiB.
+  not used. A full `launch --stop`, wait and fresh launch succeeded with
+  pinned RAM 30.48 GiB. The same race recurred in the follow-up when relaunch
+  came ~3 s after stop (engine process still exiting; section 09:04:00,
+  `engine-compact-256k-reserve4-pinned-fail-attempt.txt`, not measured);
+  waiting until no `strata-nemochonk.exe` remained succeeded (09:04:59).
 - **`--kv q8_0` ignored for packs:** the CLI accepted it, but engine args
   had no `--kv` (log section 08:20:45) and the engine started `kv=bf16`.
   No q8_0/q4_0 KV measurement.
@@ -535,12 +545,74 @@ timeout 1200 s. Raw: `context-sweep/context-sweep-20261221-081127.json`
   DMTP-5 on Linux/CUDA 12.8 — **upstream claim, not reproduced here**.
 - **No controlled A/B:** different pack, quantization, engine, runtime, KV
   behavior and flags vs §2; 3.54x decode is cross-pack only.
-- **End state:** Stopped with `STRATA_DATA_DIR=D:\Strata0236 strata launch
-  --stop`; ports 18096–18099 free; no `strata-*` / `serve.server` /
-  `strata_control.runtime` processes; idle VRAM **1,094 MiB used / 23,045
-  MiB free**; RAM 39,122 MiB used / 91,642 MiB free (08:22:31 snapshot);
-  original 0.1.83 terminal left in place; unrelated Kiri and `:8080` app
-  left running.
+- **End state (latest follow-up, 2026-12-21T09:07:52+07:00):** Stopped with
+  `STRATA_DATA_DIR=D:\Strata0236 strata launch --stop`; ports 18096–18099
+  free; no `strata-*` / `serve.server` / `strata_control.runtime` processes;
+  idle VRAM **1,358 MiB used / 22,781 MiB free**; RAM **40,914 MiB used /
+  89,850 MiB free** (`machine-state-strata-20261221-reserve-end.txt`; earlier
+  08:22:31 snapshot 1,094/23,045 MiB is in
+  `machine-state-strata-20261221-end.txt`). Original 0.1.83 terminal left in
+  place; unrelated Kiri and `:8080` app left running.
+
+### Headroom follow-up: 128K and 256K pass with `NCX_RESERVE_GIB`
+
+**Default-reserve 128K re-test (fresh `--context 128k` server, 0.375 GiB
+reserve).** READY used **23.21 GiB of 23.99 GiB**; KV mapping for 120,444
+tokens mapped **1.172 GiB** after shrinking hot pool 6,732 -> 6,502 (freed
+0.484 GiB), driving device used to **23.89 GiB of 23.99 GiB**. `nvidia-smi`
+showed **23,790–23,843 MiB used / 296–349 MiB free** during reading, GPU
+util 100%, power **108.5–125.7 W** (avg 111.7 W), SM 2,760–2,775 MHz, mem
+10,251 MHz, and PCIe **Gen4 x16 in all 186 reading samples**. The prompt did
+not complete: at 382.8 s live metrics showed **28,672 of 120,444 tokens
+read** (mean 83.65 tok/s); the engine log at stop showed `[pp-pool] PCIe ...
+110.62 GiB of expert slabs uploaded in 383.72s = 0.29 GiB/s`, 50,597 expert
+copies. Raw: `diag-default-128k-context128k-result.json`,
+`-samples.csv`, `-engine.txt`. This is consistent with Windows WDDM
+VRAM-paging/ shared-memory back-pressure at ~300 MiB free (no OS page
+counter sampled); the PCIe link did not downshift. `--context 128k` alone
+did not change the pool (elastic KV is auto-enabled on ≤24.5 GiB cards).
+
+**Fix and completed rows.** Fresh 262,144-context servers were run with
+`strata launch --set NCX_RESERVE_GIB=3.0` (128K) and `=4.0` (256K), same
+sweep protocol and `--fallback-scale 1.059`. Both prompts accepted on attempt
+1 and passed all 3-depth needle facts:
+
+| Tier (config) | Reserve | Actual prompt / fill | Cold prefill & TTFT | Filled decode | Warm +~1K append | VRAM peak / min free | 3-depth needle |
+|---|---:|---:|---|---:|---|---:|---|
+| **128K** (262,144) | `NCX_RESERVE_GIB=3.0` | 120,444 / **91.89%** (target 120,586) | **3,625.8 tok/s**, TTFT **33.547 s** (wall 35.141 s; 129 completion, `stop`, 72 reasoning) | **72.5 tok/s** (256, `length`, `cache_n=118,784`; TTFT 0.906 s, wall 4.437 s) | prompt 121,461, +~1K, TTFT **1.125 s** (2,900.9 tok/s), decode 91.0 tok/s, completion 445 `stop`, `WARM_ACK` true, wall 5.985 s | 22,858 / **1,281 MiB** | **all PASS** |
+| **256K/262K** (262,144) | `NCX_RESERVE_GIB=4.0` | 240,844 / **91.87%** (target 241,172) | **2,744.4 tok/s**, TTFT **88.250 s** (wall 90.281 s; 140 completion, `stop`, 83 reasoning) | **67.5 tok/s** (256, `length`, `cache_n=237,568`; TTFT 2.297 s, wall 6.093 s) | prompt 241,861, +4,293, TTFT **3.281 s** (1,436.3 tok/s), decode 81.5 tok/s, completion 556 `stop`, `WARM_ACK` true, wall 9.937 s | 23,098 / **1,041 MiB** | **all PASS** |
+
+- **128K row details** (`context-sweep-reserve3/context-sweep-20261221-090209.json`,
+  duration 46.94 s): READY **21.40 GiB of 23.99 GiB**; plan `context 0.78 +
+  trunk 4.33 + state 0.04 (kv_max 2.50 elastic) + scratch 2.30 + experts
+  12.83 (pool 4120) = 20.28 GiB of budget 23.28 GiB` with `reserve 3.000
+  GiB`; POOL **5,862 hot slots** + 128 scratch (13.24 GiB VRAM), pinned RAM
+  30.48 GiB, pageable 0.24 GiB; KV mapped 1.172 GiB -> device used **22.59
+  GiB**; `[pp-pool] PCIe ... 451.26 GiB in 33.23 s = 13.58 GiB/s (14.58
+  GB/s), 207,500 expert copies`.
+- **256K row details** (`context-sweep-256k-reserve4/context-sweep-20261221-090531.json`,
+  duration 107.69 s): READY **20.40 GiB of 23.99 GiB**; plan experts 11.83
+  GiB (`reserve 4.000 GiB`); POOL **5,387 hot slots** + 128 scratch (12.24
+  GiB VRAM), pinned RAM 30.48 GiB, pageable 0.24 GiB; KV mapped 2.312 GiB ->
+  device used **22.71 GiB**; `[pp-pool] PCIe ... 931.36 GiB in 87.75 s =
+  10.61 GiB/s (11.40 GB/s), 429,783 copies`; warm short prefill logged 23.21
+  GiB in 2.99 s = 7.75 GiB/s.
+- **Same 128K-context cross-check with reserve 3.0**
+  (`diag-reserve3-128k-context128k-result.json` / `-samples.csv`): 120,445
+  tokens completed in **31.766 s = 3,814.6 tok/s**, READY 21.48 GiB used,
+  POOL 5,862 slots, device used 22.65 GiB after KV map, `nvidia-smi` min
+  free **1,265 MiB**, PCIe Gen4 x16, power up to 252.4 W (avg 217.2 W
+  including start-up samples). Same-context default-reserve run had stalled
+  at 28,672/120,444 tokens after 383.7 s (83.65 tok/s; 0.29 GiB/s), i.e.
+  roughly **45× faster prefill mean / ~47× higher H2D rate** with the fix.
+- **Costs/caveats:** reserve shrinks hot pool 6,732 -> 5,862 / 5,387 slots
+  (47% -> 41% / 38% of experts); filled decode 72.5 / 67.5 tok/s vs 90.5 at
+  32K on the earlier default run (different tier/settings, not
+  single-variable). 128K used reserve 3.0, 256K used 4.0; no single reserve
+  tested across both tiers and 128K not re-run at 4.0. One sweep run per row
+  (no repeats); 512K/1M, DMTP-5 and Ultra untested. Launcher JSON
+  `nemochonk_plan` still reports generic ~15 GiB hot-expert plan; engine log
+  (`reserve 3.000/4.000 GiB`) is authoritative for actual pool/READY.
 
 ## 12. Limitations and untested items
 
@@ -561,8 +633,9 @@ timeout 1200 s. Raw: `context-sweep/context-sweep-20261221-081127.json`
    ~160–178 tok/s and the cold first tier took 138 s TTFT under RAM pressure;
    a 256K prompt alone would take ~26 min at the measured cached rate. No
    llama.cpp long-context retrieval claim beyond the tested 32K tier is made.
-   Strata Compact has its own partial sweep in §11 (4K/32K/64K pass; 128K
-   incomplete; 256K not completed) and is a separate pack, not Q8.
+   Strata Compact has its own sweeps in §11: default-reserve 4K/32K/64K pass;
+   128K/256K passed with `NCX_RESERVE_GIB` 3.0/4.0 on fresh servers (default
+   reserve stalled at 128K); 512K/1M untested. It is a separate pack, not Q8.
 4. **MTP/speculative decoding not tested:** the `UD-Q8_K_XL` shards contain no
    MTP tensors; optional MTP heads (Q8_0 3.53 GB, BF16 5.11 GB) were not
    downloaded. No `accepted/offered` measurements exist for this audit; Strata
@@ -571,10 +644,13 @@ timeout 1200 s. Raw: `context-sweep/context-sweep-20261221-081127.json`
    native/vLLM and Basalt were not run. Strata 0.2.36 was run only with its
    own Compact `.strata` pack in §11; its shipped engine **rejects** the
    Unsloth Q8 GGUF, so there is no Strata Q8 result or controlled A/B. The
-   upstream 255/292/301-of-301 chat-template parity claim, 172 tok/s RTX 5090
-   claim and Strata v0.2.36 RTX 4090 128K claims are not locally reproduced;
-   upstream sampling/template caveats remain untested beyond the smoke/tool/
-   vision probes here.
+   upstream 255/292/301-of-301 chat-template parity claim and 172 tok/s RTX
+   5090 claim are not locally reproduced. Strata v0.2.36's upstream RTX 4090
+   128K figures (4,120.4/7,959.3 prefill, 114.84 plain / 210.3 DMTP-5 decode
+   on Linux CUDA 12.8) are also not reproduced exactly: local Compact 128K
+   with reserve 3.0 measured 3,625.8 tok/s prefill and 72.5 tok/s plain
+   decode (DMTP-5 untested, Windows CUDA 13); upstream sampling/template
+   caveats remain untested beyond the smoke/tool/vision probes here.
 6. **Reasoning effort is not free:** six-problem 6/6 required 631 completion
    tokens at `low`, 1,473 at `high`, and 2,424 at `max` (with 4,096 cap);
    `max` was truncated at a 2,048 cap (no final JSON, not a wrong answer). A
@@ -624,29 +700,36 @@ work, re-test only after freeing host RAM/using pinned load mode and measuring
 64K–256K. If publishing further claims, fill the `TBD (Not Run)` context rows
 rather than extrapolating from 32K.
 
-The calibrated sweep passed both executed tiers (4K and 32K, 3-depth needle all pass) with 178.37 tok/s cold prefill at 32K; 64K–256K and 1M remain `TBD (Not Run)` on llama.cpp.
+The calibrated sweep passed both executed tiers (4K and 32K, 3-depth needle all pass) with 178.37 tok/s cold prefill at 32K; 64K–256K and 1M remain `TBD (Not Run)` on llama.cpp (Strata Compact follow-up in §11 passed 128K and 256K with extra `NCX_RESERVE_GIB` headroom).
 
 **Latest Strata verdict (0.2.36):** Strata's shipped `strata-nemochonk` 0.1.88
 engine **cannot run the Unsloth/community `UD-Q8_K_XL` GGUF** — `strata
 launch --model-path` exits 5 and requires Strata's own `.strata` packs. Its
 requantized **Compact** pack (35.53 GiB) loads on the same 24 GB card and is
 much faster on warm decode (90.13 tok/s mean vs 25.43 tok/s llama.cpp Q8) with
-all 5 eval checks, tools 2/2 and vision 4/4 passing; however it scored 5/6 at
-`max` on the six-problem suite and its long-prompt behavior degrades sharply
-after large requests (64K filled decode 49.9 tok/s; 64K attempt 2 prefill
-166.3 s; 128K attempt stopped incomplete; 256K not completed, plus DMTP-5 and
-Ultra untested). Treat Strata Compact as a **separate, promising for short/
-medium context** option pending long-context tuning, not as a validated Q8
-replacement or a controlled comparison. Full evidence in §11 and
+all 5 eval checks, tools 2/2 and vision 4/4 passing; it scored 5/6 at `max`
+on the six-problem suite. Its initial default-reserve long-context run
+degraded sharply (64K filled decode 49.9 tok/s; 64K attempt 2 prefill
+166.3 s; default-reserve 128K stalled at 28,672/120,444 tokens after 384 s;
+256K not completed). **Follow-up showed this was a VRAM-headroom setting:**
+default reserve left only ~300 MiB free, with PCIe Gen4 x16 throughout and
+0.29 GiB/s H2D; setting `NCX_RESERVE_GIB=3.0` (128K) / `4.0` (256K) on fresh
+262,144-context servers made both tiers pass the 3-depth needle gate at
+**3,625.8 / 2,744.4 tok/s** prefill and **72.5 / 67.5 tok/s** filled decode
+(min free 1,281 / 1,041 MiB). Treat Strata Compact as a **separate,
+tunable runtime** — not a validated Q8 replacement or controlled comparison —
+with 512K/1M, DMTP-5 and Ultra still untested. Full evidence in §11 and
 [engines/strata-0.2.36.md](engines/strata-0.2.36.md).
 
 **Recommendation (updated):** for 32K-class work on this model, Strata
-Compact is the faster measured runtime, but it uses a different quant and
-lacks validated 128K+ performance; for the lossless `UD-Q8_K_XL` reference
-keep llama.cpp b13559. For daily 262K coding/agents on this machine, the
-sibling Qwen4/Swift audit remains the faster default; before relying on
-NemoChonk at long context, tune Strata Compact's VRAM/expert budget and
-complete the 128K/256K sweep, or free host RAM and measure the llama.cpp tiers.
+Compact is the faster measured runtime; for 128K/256K on this 24 GB Windows
+box it works with extra VRAM reserve (`NCX_RESERVE_GIB=3.0` for 128K,
+`4.0` for 256K) but needs that tuning and fresh servers. It still uses a
+different quant, and 512K/1M/DMTP-5 are untested. For the lossless
+`UD-Q8_K_XL` reference keep llama.cpp b13559. For daily 262K coding/agents on
+this machine, the sibling Qwen4/Swift audit remains the faster default;
+before relying on NemoChonk at long context, verify reserve per tier and wait
+for the old engine process to exit before relaunching.
 
 ## 14. Artifact index
 
@@ -678,8 +761,13 @@ files were never modified; new runs add timestamped files.
 | `../strata-0.2.36/engine-compact-32k.txt`, `engine-compact-32k-final.txt`, `engine-compact-256k.txt`, `engine-compact-256k-all-runs.txt`, `engine-compact-256k-4k-64k-run.txt`, `engine-compact-256k-128k-attempt.txt`, `engine-compact-256k-kvflag-ignored-attempt.txt` | Engine logs copied as `.txt` (32K run; all 262K launches; 4K–64K run + abandoned 128K calibration; fresh 128K attempt; q8_0-ignored launch) |
 | `../strata-0.2.36/cross-engine-eval-strata-0.2.36-compact-20261221-080709.json` | Strata Compact correctness gate + 3x1024 decode |
 | `../strata-0.2.36/probes-llamacpp-20261221-080805.json` | Strata Compact probes (engine label inside); max 5/6, tools 2/2, CPU vision 4/4 |
-| `../strata-0.2.36/context-sweep/context-sweep-20261221-081127.json` + `.md` | Partial calibrated sweep: 4K/32K/64K rows only; 128K incomplete, 256K not run |
-| `../strata-0.2.36/models-strata-32k.json`, `props-strata-32k.json`, `metrics-strata-32k.json`, `metrics-strata-32k-final.json`, `models-strata-256k.json`, `machine-state-strata-20261221-end.txt` | API snapshots and end machine state |
+| `../strata-0.2.36/context-sweep/context-sweep-20261221-081127.json` + `.md` | Default-reserve calibrated sweep: 4K/32K/64K rows only; 128K incomplete, 256K not run |
+| `../strata-0.2.36/context-sweep-reserve3/context-sweep-20261221-090209.json` + `.md` | Headroom follow-up 128K row: 120,444 actual, `NCX_RESERVE_GIB=3.0`, prefill 3,625.8 tok/s, 3-depth pass |
+| `../strata-0.2.36/context-sweep-256k-reserve4/context-sweep-20261221-090531.json` + `.md` | Headroom follow-up 256K row: 240,844 actual, `NCX_RESERVE_GIB=4.0`, prefill 2,744.4 tok/s, 3-depth pass |
+| `../strata-0.2.36/diag-default-128k-context128k-*`, `diag-reserve3-128k-context128k-*` | Default-reserve 128K stall diagnostics (samples CSV/JSON/engine) and reserve-3.0 same-context cross-check (3,814.6 tok/s) |
+| `../strata-0.2.36/engine-compact-256k-reserve3-128k.txt`, `engine-compact-256k-reserve4-256k.txt`, `engine-compact-256k-reserve4-pinned-fail-attempt.txt` | Engine logs for reserve runs and unmeasured pinned-RAM relaunch race |
+| `../strata-0.2.36/launch-compact-256k-reserve3.json`, `launch-compact-256k-reserve4.json`, `choices-compact-256k-reserve3.json`, `choices-compact-256k-reserve4.json`, `models-strata-256k-reserve3.json`, `models-strata-256k-reserve4.json`, `metrics-strata-256k-reserve3-after128k.json`, `metrics-strata-256k-reserve4-after256k.json`, `machine-state-strata-20261221-reserve-end.txt` | Reserve run configs/choices/API snapshots and latest end state |
+| `../strata-0.2.36/models-strata-32k.json`, `props-strata-32k.json`, `metrics-strata-32k.json`, `metrics-strata-32k-final.json`, `models-strata-256k.json`, `machine-state-strata-20261221-end.txt` | API snapshots and earlier end machine state |
 | `../strata-0.2.36/strata-version.txt`, `strata-engines.txt`, `strata-doctor.txt`, `update-check-v0.2.36.json` | Strata 0.2.36 version/engine/doctor/update evidence |
 | `../cross-engine-eval-...` sibling paths | See repository map in [README.md](../README.md) |
 
