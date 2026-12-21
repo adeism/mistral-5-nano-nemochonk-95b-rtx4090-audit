@@ -87,7 +87,12 @@ accepted; temp 1.0 requests got 0 drafts) and the 128K sweep passed all 3
 needle depths (120,445 prompt, prefill 3,572.9 tok/s, TTFT 34.063 s, filled
 decode 77.1, warm 112.1 tok/s; 435/712 drafts accepted across eval+sweep).
 256K `--mtp on` fell to 33% hot experts at reserve 4.0 and logged
-`speculative decode off`, so 256K stays `--mtp off` + reserve 4.0. OpenCode
+`speculative decode off`. A later fresh 256K MTP-on reserve-3.0 full sweep
+(single run, 10:43:26) passed: 240,845 prompt (91.88%), prefill 2,962.0
+tok/s, TTFT 81.766 s, filled decode 71.1, warm greedy 113.0 tok/s, 441/249
+drafts (56.5%), 3-depth all pass, peak VRAM 23,657 / min free 482 MiB.
+Because that headroom is tight, default 256K stays `--mtp off` + reserve
+4.0; the reserve-3.0 MTP-on run is an experimental greedy option. OpenCode
 entries were added and validated for Strata Compact 128K/256K and llama.cpp
 Q8 32K (all servers stopped). See §11 and
 [engines/strata-0.2.36.md](engines/strata-0.2.36.md); raw evidence under
@@ -661,11 +666,39 @@ Full detail and raw evidence index:
   tok/s DMTP-5 not reproduced.
 - **256K MTP decision:** `--context 256k --mtp on --set NCX_RESERVE_GIB=4.0`
   loaded DMTP-5 (1.072 GiB delta) but POOL 4,706 (33%), and engine logged
-  `serve: speculative decode off (experts in VRAM 33%)`. Two 256K MTP-on
-  reserve-3.0 attempts hit pinned-RAM allocation failure (`resource already
-  mapped`; pinned 0.00 GiB fallback) and are unmeasured. The validated 256K
-  config remains `--mtp off --set NCX_RESERVE_GIB=4.0` (POOL 5,387, 38%,
-  `mtp=0`).
+  `serve: speculative decode off (experts in VRAM 33%)`. Two earlier 256K
+  MTP-on reserve-3.0 attempts (09:38/09:39) hit pinned-RAM allocation
+  failure (`resource already mapped`; pinned 0.00 GiB fallback) and are
+  unmeasured. The default/recommended 256K config remains `--mtp off --set
+  NCX_RESERVE_GIB=4.0` (POOL 5,387, 38%, `mtp=0`; peak 23,098 / min free
+  1,041 MiB).
+- **256K MTP-on reserve-3.0 full sweep (10:43:26, single run): PASS.**
+  Fresh launch with pinned RAM 30.48 GiB: POOL 5,184 (36%), READY 19.96 GiB
+  (plan 20.28 GiB, load 33.5 s), `DMTP-5 loaded` total delta 1,097.9 MiB
+  (1.072 GiB), speculative decode on. `nvidia-smi` at ready 21,336 / 2,803
+  MiB. Calibration usage-fallback accepted attempt 1: actual prompt 240,845
+  (91.88%, target 241,172); cold prefill **2,962.0 tok/s** / TTFT **81.766
+  s** (wall 83.0 s; 129 completion / 72 reasoning, `stop`); filled-context
+  decode **71.1 tok/s** (256, `length`, `cache_n=237,568`, `draft_n=0`);
+  warm append +1,017 tokens at TTFT **3.094 s** and **113.0 tok/s** decode
+  (323 completion / 295 reasoning, `WARM_ACK` true); 3-depth needle all
+  **PASS**; engine `[pp-pool] PCIe ... 952.60 GiB ... in 81.36s = 11.71
+  GiB/s`, 440,233 copies; no engine restart. Drafts cold 128/76, warm
+  313/173; metrics after sweep 441/249 accepted (56.5%). VRAM peak **23,657
+  MiB / min free 482 MiB**, power peak 236.58 W, temp 52 °C. Headroom is much
+  tighter than MTP-off reserve 4.0 (482 vs 1,041 MiB free) and this is one
+  run; default 256K stays MTP off + reserve 4.0, while 256K MTP-on is an
+  experimental greedy option. Compared with the earlier MTP-off reserve-4.0
+  sweep (240,844 prompt, 2,744.4 tok/s prefill, 88.250 s TTFT, 67.5 filled
+  decode, 81.5 warm decode with 556 completion, min free 1,041 MiB) the
+  differences (prefill +7.9%, filled +5.3%, warm +38.7%) are cross-time,
+  single-run, different completion lengths and hot pool 5,184 vs 5,387 —
+  indicative only, not a controlled A/B. Raw:
+  `mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` + `.md`,
+  `engine-compact-256k-mtp-reserve3-full.txt`,
+  `server-compact-256k-mtp-reserve3-full.txt`,
+  `launch/choices-compact-256k-mtp-reserve3-full.json`,
+  `metrics-strata-256k-mtp-reserve3-{before,after}-sweep.json`.
 - **Crash caveat:** early OpenCode smoke on the 128K MTP-on server crashed
   on a 17,956-token prompt (`0xC0000409`, `ucrtbase.dll`, BEX64; engine log
   ended at `[pp-pool] + 64 staging slots`), auto-restarted and the retry
@@ -703,11 +736,20 @@ Full detail and raw evidence index:
   `OK` (139.8 s; 159.11 tok/s prefill, 23.77 tok/s decode) on 19,254-token
   OpenCode prompts. `#greedy` (temp 0, effort low) is the only OpenCode
   variant that exercised DMTP-5; the 256K MTP-off entry is recommended for
-  ordinary default-sampling OpenCode use.
+  ordinary default-sampling OpenCode use. The later 256K MTP-on reserve-3.0
+  test was a direct Strata sweep, not an OpenCode entry; no 256K `greedy`
+  variant or launcher profile is configured for it.
 - **End state (09:56:30 +07:00):** all servers stopped; ports 18096-18099
   free; no engine/llama-server processes; idle VRAM 1,235 used / 22,904 free
   MiB; RAM 35.3 GiB used / 92.4 GiB free
   (`opencode-smoke/machine-state-20261221-opencode-end.txt`).
+- **256K MTP-on test end state (10:48:24 +07:00):** an already-running 128K
+  MTP-on server (started 10:24; pinned RAM 30.48 GiB) was stopped first to
+  free :18096; the 256K MTP-on reserve-3.0 server (pinned RAM 30.48 GiB) was
+  stopped after the sweep via `nemochonk.ps1 stop`. Ports 18096-18099 free;
+  no engine/llama processes; idle VRAM 1,239 used / 22,900 free MiB; RAM
+  32.2 GiB used / 95.5 GiB free; commit 45.96/185.44 GiB
+  (`strata-0.2.36/machine-state-20261221-256k-mtp-end.txt`).
 
 ## 12. Limitations and untested items
 
@@ -734,11 +776,15 @@ Full detail and raw evidence index:
 4. **MTP/speculative decoding:** the `UD-Q8_K_XL` shards contain no MTP
    tensors; optional llama.cpp MTP heads (Q8_0 3.53 GB, BF16 5.11 GB) were not
    downloaded, so no llama.cpp MTP measurement exists. Strata DMTP-5 was
-   tested in §11 (128K MTP on, reserve 3.0): greedy identity 314 drafted /
-   183 accepted, sampled temp 1.0 got `draft_n=0`, and the sweep passed all 3
-   needle depths (435/712 drafts accepted across eval+sweep). 256K MTP on at
-   reserve 4.0 logged `speculative decode off` at 33% hot experts; 256K stays
-   MTP off + reserve 4.0. No controlled MTP-on-vs-off A/B exists.
+   tested in §11: 128K MTP on reserve 3.0 passed (greedy identity 314
+   drafted / 183 accepted; sampled temp 1.0 got `draft_n=0`; sweep 3-depth
+   pass, 435/712 drafts across eval+sweep); 256K MTP on reserve 4.0 logged
+   `speculative decode off` at 33% hot experts; a later single 256K MTP-on
+   reserve-3.0 full sweep also passed (240,845 prompt, prefill 2,962.0 tok/s,
+   filled decode 71.1, warm greedy 113.0, drafts 441/249 = 56.5%, 3-depth
+   pass) with peak VRAM 23,657 / min free 482 MiB. Because headroom is only
+   482 MiB, 256K default stays MTP off + reserve 4.0; no controlled
+   MTP-on-vs-off A/B, no repeated 256K MTP-on run, and 512K/1M untested.
 5. **Other engines:** Unsloth's llama.cpp fork, Unsloth Desktop, Mistral
    native/vLLM and Basalt were not run. Strata 0.2.36 was run only with its
    own Compact `.strata` pack in §11; its shipped engine **rejects** the
@@ -750,9 +796,11 @@ Full detail and raw evidence index:
    with reserve 3.0 measured 3,625.8 tok/s prefill and 72.5 tok/s plain
    decode (MTP off); the MTP-on 128K sweep measured 3,572.9 tok/s prefill,
    103.8 tok/s cold greedy decode and 112.1 tok/s warm greedy decode, and
-   152.9 tok/s only on the short greedy identity probe — far from 210.3
-   tok/s and Windows CUDA 13; upstream sampling/template caveats remain
-   untested beyond the smoke/tool/vision probes here.
+   152.9 tok/s only on the short greedy identity probe. The 256K MTP-on
+   reserve-3.0 sweep measured 2,962.0 tok/s prefill, 71.1 filled / 113.0
+   warm greedy decode — far from 210.3 tok/s, on Windows CUDA 13; upstream
+   sampling/template caveats remain untested beyond the smoke/tool/vision
+   probes here.
 6. **Reasoning effort is not free:** six-problem 6/6 required 631 completion
    tokens at `low`, 1,473 at `high`, and 2,424 at `max` (with 4,096 cap);
    `max` was truncated at a 2,048 cap (no final JSON, not a wrong answer). A
@@ -826,7 +874,9 @@ default reserve left only ~300 MiB free, with PCIe Gen4 x16 throughout and
 (min free 1,281 / 1,041 MiB). Treat Strata Compact as a **separate,
 tunable runtime** — not a validated Q8 replacement or controlled comparison —
 with 512K/1M and Ultra still untested; DMTP-5 MTP-on added greedy-only
-drafts at 128K (three-needle sweep pass) while 256K stays MTP off. OpenCode
+drafts at 128K and a single 256K MTP-on reserve-3.0 sweep also passed
+(240,845 prompt, 3-depth pass) with only 482 MiB free at peak, so default
+256K remains MTP off + reserve 4.0. OpenCode
 entries for Strata 128K/256K and llama.cpp Q8 32K are configured and
 smoke-tested; all servers stopped. Full evidence in §11 and
 [engines/strata-0.2.36.md](engines/strata-0.2.36.md).
@@ -835,8 +885,9 @@ smoke-tested; all servers stopped. Full evidence in §11 and
 Compact is the faster measured runtime; for 128K/256K on this 24 GB Windows
 box it works with extra VRAM reserve (`NCX_RESERVE_GIB=3.0` for 128K,
 `4.0` for 256K) but needs that tuning and fresh servers. It still uses a
-different quant, and 512K/1M/Ultra are untested; 128K MTP-on is greedy-only
-and 256K remains MTP off. For the lossless
+different quant, and 512K/1M/Ultra are untested; MTP-on is greedy-only at
+128K and passed one tight-headroom 256K reserve-3.0 sweep (482 MiB free),
+so default 256K stays MTP off + reserve 4.0. For the lossless
 `UD-Q8_K_XL` reference keep llama.cpp b13559. For daily 262K coding/agents on
 this machine, the sibling Qwen4/Swift audit remains the faster default;
 before relying on NemoChonk at long context, verify reserve per tier and wait
@@ -881,6 +932,7 @@ files were never modified; new runs add timestamped files.
 | `../strata-0.2.36/models-strata-32k.json`, `props-strata-32k.json`, `metrics-strata-32k.json`, `metrics-strata-32k-final.json`, `models-strata-256k.json`, `machine-state-strata-20261221-end.txt` | API snapshots and earlier end machine state |
 | `../strata-0.2.36/strata-version.txt`, `strata-engines.txt`, `strata-doctor.txt`, `update-check-v0.2.36.json` | Strata 0.2.36 version/engine/doctor/update evidence |
 | `../strata-0.2.36/mtp-eval/`, `mtp-sweep-128k/`, `launch-compact-128k-mtp*.json`, `choices-compact-128k-mtp*.json`, `models-strata-128k-mtp*.json`, `metrics-strata-128k-mtp-*.json`, `engine-compact-128k-mtp-*.txt`, `server-compact-128k-mtp-*.txt`, `launch-compact-256k-mtp-reserve4.json`, `engine-compact-256k-mtp-*.txt` | DMTP-5 follow-up eval/128K sweep, OpenCode 128K MTP-on smoke (clean and crash/restart) and 256K MTP-off smoke/caveat artifacts |
+| `../strata-0.2.36/mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` + `.md`, `launch/choices-compact-256k-mtp-reserve3-full.json`, `models-strata-256k-mtp-reserve3-full.json`, `metrics-strata-256k-mtp-reserve3-{before,after}-sweep.json`, `engine/server-compact-256k-mtp-reserve3-full.txt`, `machine-state-20261221-256k-mtp-end.txt` | 256K MTP-on reserve-3.0 full sweep (single run, 3-depth pass, 240,845 prompt, 482 MiB min free) and end state |
 | `../opencode-smoke/llamacpp-q8kxl-32k-launch.json`, `llamacpp-q8kxl-32k-stderr.txt`, `opencode-validation.txt`, `machine-state-20261221-opencode-end.txt` | llama.cpp Q8 OpenCode smoke launch/server log, OpenCode config validation and final machine state |
 | `../cross-engine-eval-...` sibling paths | See repository map in [README.md](../README.md) |
 

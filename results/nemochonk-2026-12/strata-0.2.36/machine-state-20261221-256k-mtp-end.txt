@@ -1,0 +1,9 @@
+timestamp=2026-12-21T10:48:24+07:00
+after=256K MTP-on reserve-3.0 full sweep; server stopped via nemochonk.ps1 stop
+ports=18096 free, 18097 free, 18098 free, 18099 free
+processes=none matching strata-nemochonk|strata-vision|serve.server|llama-server|strata_control.runtime
+idle_vram_used_mib=1239
+idle_vram_free_mib=22900
+ram_used_gib=32.2
+ram_free_gib=95.5
+commit=45.96 / 185.44 GiB

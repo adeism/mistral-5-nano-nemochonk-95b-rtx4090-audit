@@ -8,8 +8,10 @@ This repository is the local audit of **Mistral 5 Nano Preview**
 **128 GB DDR5** under Windows 11. It tests the **8-bit `UD-Q8_K_XL`** conversion
 with **llama.cpp**, plus a **latest-Strata compatibility check (Strata 0.2.36
 rejects the Unsloth GGUF; its own Compact `.strata` pack was tested
-separately)**. It also covers a **DMTP-5 MTP follow-up** (greedy-only drafts at
-128K; MTP off at 256K) and **OpenCode integration smoke validation**. Every
+separately)**. It also covers a **DMTP-5 MTP follow-up** (greedy-only drafts at 128K; later single 256K
+MTP-on reserve-3.0 sweep passed with tight 482 MiB free VRAM; default 256K
+stays MTP off + reserve 4.0) and **OpenCode integration smoke validation**.
+Every
 number in the docs was measured on this machine unless explicitly marked
 upstream; conclusions must stay tied to logs and raw JSON.
 
@@ -351,11 +353,28 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   (282/175 drafts), peak 22,548 / min free 1,591 MiB, 3-depth all pass;
   eval+sweep metrics 435/712 (61.1%). Engine `serve: speculative decode on`
   also prints when `mtp=0`, so use `DMTP-5 loaded` + `mtp=1` + drafts as proof.
-- **256K command stays MTP off:** `--context 256k --mtp off --set
-  NCX_RESERVE_GIB=4.0` (POOL 5,387, 38%, `mtp=0`). `--mtp on` + reserve 4.0
-  drops to POOL 4,706 (33%) and logs `speculative decode off`; reserve-3.0
-  MTP-on attempts logged pinned-RAM allocation failure (`resource already
-  mapped`, pinned 0.00 GiB fallback) and are unmeasured.
+- **256K:** default/recommended stays `--context 256k --mtp off --set
+  NCX_RESERVE_GIB=4.0` (POOL 5,387, 38%, `mtp=0`; sweep 240,844 prompt,
+  peak 23,098 / min free 1,041 MiB). `--mtp on` + reserve 4.0 drops to POOL
+  4,706 (33%) and logs `speculative decode off`. Two earlier reserve-3.0
+  MTP-on attempts (09:38/09:39) failed pinned-RAM allocation (`resource
+  already mapped`, pinned 0.00 GiB fallback) and are unmeasured.
+  **Fresh 256K MTP-on reserve-3.0 full sweep (10:43:26, single run) PASSED:**
+  pinned RAM 30.48 GiB, POOL 5,184 (36%), READY 19.96 GiB, `DMTP-5 loaded`
+  delta 1.072 GiB, speculative decode on; actual prompt 240,845 (91.88%),
+  prefill 2,962.0 tok/s, TTFT 81.766 s, filled decode 71.1 (`draft_n=0`),
+  warm greedy decode 113.0 (323 completion; 313/173 drafts), cold drafts
+  128/76; metrics 441/249 drafts accepted (56.5%); VRAM peak **23,657 / min
+  free 482 MiB** (tight), 3-depth all pass, no engine restart, duration
+  96.08 s. Default OpenCode 256K remains MTP off + reserve 4.0; the reserve-3
+  MTP-on run is an experimental greedy option, not wired into `nemochonk.ps1`
+  or a 256K `greedy` variant yet. Evidence:
+  `mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` + `.md`,
+  `engine-compact-256k-mtp-reserve3-full.txt`,
+  `server-compact-256k-mtp-reserve3-full.txt`,
+  `launch/choices-compact-256k-mtp-reserve3-full.json`,
+  `metrics-strata-256k-mtp-reserve3-{before,after}-sweep.json`,
+  `machine-state-20261221-256k-mtp-end.txt`.
 - **Crash caveat:** early 128K MTP-on OpenCode smoke (09:28:49) hit engine
   `0xC0000409` (BEX64 in `ucrtbase.dll` offset `0xa527e`) at a 17,956-token
   prompt after `[pp-pool] + 64 staging slots`; auto-restart retry passed. A
@@ -379,7 +398,7 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   | OpenCode model | API model ID | Required server | Context / output | Variants |
   |---|---|---|---|---|
   | `strata-nemochonk/nemochonk-compact-128k` | `nemochonk-compact` | 128K MTP on, reserve 3.0 | 131,072 / 32,768 | `off`, `low`, `high`, `max`, `greedy` (`greedy` = effort low + `temperature: 0`; only it drafts in OpenCode; default temp 1.0 gets 0 drafts) |
-  | `strata-nemochonk/nemochonk-compact-256k` | `nemochonk-compact` | 256K MTP off, reserve 4.0 | 262,144 / 32,768 | `off`, `low`, `high`, `max`; **recommended for ordinary OpenCode default sampling** |
+  | `strata-nemochonk/nemochonk-compact-256k` | `nemochonk-compact` | 256K MTP off, reserve 4.0 (experimental 256K MTP on + reserve 3.0 full sweep passed with 482 MiB free min; not wired as a separate profile) | 262,144 / 32,768 | `off`, `low`, `high`, `max`; **recommended for ordinary OpenCode default sampling**; no `greedy` variant configured on this model |
   | `llamacpp-nemochonk/nemochonk-q8kxl-32k` | `nemochonk-nano-95b-a7b-ud-q8_k_xl` | `.\scripts\start_nemochonk.ps1 -Label <label> -Run` (32K default; stop with `stop_nemochonk.ps1 -Label <label>`) | 32,768 / 16,384 | `low`, `high`, `max` via nested `chat_template_kwargs.reasoning_effort`; Q8 reference/eval only |
 - **OpenCode validation:** `opencode debug config` exit 0; `opencode models`
   lists all three; `opencode reload` -> `Configuration reloaded`. Smoke:
@@ -409,6 +428,13 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   `strata_control.runtime`; idle VRAM 1,235 used / 22,904 free MiB; RAM
   35.3 GiB used / 92.4 GiB free
   (`results/nemochonk-2026-12/opencode-smoke/machine-state-20261221-opencode-end.txt`).
+- **Later 256K MTP-on end state (10:48:24 +07:00):** an already-running 128K
+  MTP-on server (started 10:24, pinned RAM 30.48 GiB) was stopped first to
+  free :18096; then the 256K MTP-on reserve-3.0 test server was started
+  (pinned RAM 30.48 GiB) and stopped via `nemochonk.ps1 stop` after the sweep.
+  Ports 18096-18099 free; no engine/llama processes; idle VRAM 1,239 used /
+  22,900 free MiB; RAM 32.2 GiB used / 95.5 GiB free; commit 45.96/185.44 GiB
+  (`results/nemochonk-2026-12/strata-0.2.36/machine-state-20261221-256k-mtp-end.txt`).
 
 ## Context standard for all testing (updated 2026-12-19)
 

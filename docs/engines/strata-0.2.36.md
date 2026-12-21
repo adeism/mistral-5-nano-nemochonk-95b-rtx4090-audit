@@ -309,7 +309,7 @@ passed all 3-depth needle facts (`service_codename CEDAR-HARBOR`,
   free**; RAM **40,914 MiB used / 89,850 MiB free**
   (`machine-state-strata-20261221-reserve-end.txt`).
 
-## DMTP-5 MTP follow-up (128K MTP on, 256K MTP off)
+## DMTP-5 MTP follow-up (128K MTP on; 256K MTP on/off tests)
 
 **Shard.** Downloaded the optional `NemoChonk-Nano-95B-A7B-DMTP5.strata`
 (1,075,544,064 bytes / 1.00 GiB) into
@@ -401,7 +401,7 @@ effort `low`).
   tokens and request details; compare as separate runs, not a single-variable
   A/B. Peak power 220.63 W, peak temp 51.0 °C.
 
-### 256K: MTP on turns speculative decode off
+### 256K MTP tests: reserve 4.0 spec off; reserve 3.0 full sweep passes (tight VRAM)
 
 - `--context 256k --mtp on --set NCX_RESERVE_GIB=4.0`
   (`engine-compact-256k-mtp-reserve4-spec-off.txt`,
@@ -410,13 +410,85 @@ effort `low`).
   1.072 GiB) but only `POOL 4706` hot slots (33% of 14,336 experts), and the
   engine logged `serve: speculative decode off (experts in VRAM 33%)`. No
   request measurements in this state.
-- Two `--context 256k --mtp on --set NCX_RESERVE_GIB=3.0` attempts (09:38:31
-  and 09:39:45) both logged `pinned RAM tier: 30.48 GiB allocation failed
-  (resource already mapped)` and `pinned RAM 0.00 GiB, pageable RAM 0.00 GiB`
-  (pageable/PACK fallback); they are **unmeasured**
-  (`engine-compact-256k-mtp-reserve3-pinned-fail-attempt.txt`).
-- The validated 256K config stays `--mtp off --set NCX_RESERVE_GIB=4.0`:
-  POOL 5,387 hot slots (38%), READY 20.40-20.52 GiB, metrics `mtp=0`.
+- Two earlier `--context 256k --mtp on --set NCX_RESERVE_GIB=3.0` attempts
+  (09:38:31 and 09:39:45) logged `pinned RAM tier: 30.48 GiB allocation
+  failed (resource already mapped)` and `pinned RAM 0.00 GiB, pageable RAM
+  0.00 GiB` (pageable/PACK fallback); they are **unmeasured**
+  (`engine-compact-256k-mtp-reserve3-pinned-fail-attempt.txt`). A later fresh
+  launch at 10:43:26 succeeded with pinned RAM 30.48 GiB (below).
+- The default/recommended 256K config remains `--mtp off --set
+  NCX_RESERVE_GIB=4.0`: POOL 5,387 hot slots (38%), READY 20.40-20.52 GiB,
+  metrics `mtp=0`; its sweep peaked at 23,098 MiB used / 1,041 MiB free.
+
+**Later 256K MTP-on reserve-3.0 full sweep (10:43:26, single run) — PASS.**
+Launch:
+
+```powershell
+$env:STRATA_DATA_DIR = 'D:\Strata0236'
+D:\Strata0236\terminal\current\bin\strata.cmd launch `
+  --family nemochonk --model Compact --context 256k `
+  --data-dir D:\Strata0236\data --port 18096 --parallel 1 `
+  --api-key local --tune skip --access local --vision cpu `
+  --no-tui --yes --mtp on --set NCX_RESERVE_GIB=3.0
+```
+
+Clean fresh launch: pinned RAM 30.48 GiB, `POOL 5184` hot slots (36%),
+`READY: ... GPU used 19.96 GiB of 23.99 GiB` (plan 20.28 GiB, load 33.5 s),
+`DMTP-5 loaded: 512/512 experts ... total delta 1097.9 MiB (1.072 GiB)`,
+`serve: speculative decode on (experts in VRAM 36%)`. `nvidia-smi` at ready:
+**21,336 MiB used / 2,803 MiB free**. Engine logged `[pp-pool] PCIe during
+the prefill: 952.60 GiB of expert slabs uploaded in 81.36s = 11.71 GiB/s
+(12.57 GB/s) average, 440233 expert copies`; only one `engine started`
+section (no restart). Raw:
+`mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` (+ `.md`),
+`engine-compact-256k-mtp-reserve3-full.txt`,
+`server-compact-256k-mtp-reserve3-full.txt`,
+`launch-compact-256k-mtp-reserve3-full.json`,
+`choices-compact-256k-mtp-reserve3-full.json`,
+`models-strata-256k-mtp-reserve3-full.json`,
+`metrics-strata-256k-mtp-reserve3-before-sweep.json`,
+`metrics-strata-256k-mtp-reserve3-after-sweep.json`.
+
+| Tier | Actual prompt / fill | Cold prefill & TTFT | Filled-context decode | Warm prefix + append | VRAM peak / min free | 3-depth needle | Drafts offered / accepted |
+|---|---:|---|---:|---|---:|---|---:|
+| **256K** (262,144) | 240,845 / **91.88%** (target 241,172, band 235,930-249,036; attempt 1) | **2,962.0 tok/s**, TTFT **81.766 s** (wall 83.0 s; server prompt 81,312.7 ms; 129 completion, 72 reasoning, `stop`) | **71.1 tok/s** (256 completion, `length`, `cache_n=237,568`, prompt 240,875, prompt_n 3,307, TTFT 2.172 s, wall 5.766 s, temp 1.0, `draft_n=0`) | prompt 241,862 (+1,017 tokens), TTFT **3.094 s** (1,559.1 tok/s), decode **113.0 tok/s**, completion 323 (295 reasoning, `stop`), `WARM_ACK` true, wall 5.844 s | **23,657 / 482 MiB** | **all PASS** (10% / 50% / 90%) | cold 128 / 76; filled 0 / 0; warm 313 / 173; sweep total **441 / 249** (56.5%) |
+
+- `summary`: tiers_run 1, tiers_ok 1, all_3_pass_tiers 1, VRAM peak 23,657
+  MiB / min free 482 MiB; duration 96.08 s. Calibration was usage-fallback
+  (`fallback_scale 1.059`) with attempt 1 accepted; actual prompt tokens
+  240,845 (91.88% fill) and all expected facts matched
+  (`CEDAR-HARBOR`/`INC-40917`/`18427`/`eu-north-2`/`a91f4c`/`RT-58231`).
+- Cold engine line: `MTP_STATS used=43 accepted=76 drafted=128 cycles=52
+  emitted=128`; cold decode 92.8 tok/s on 129 completion tokens. Warm engine
+  lines: `MTP_STATS used=112 accepted=173 drafted=313 cycles=126 emitted=322`
+  and `[pp-pool] ... 23.66 GiB ... in 2.81s = 8.43 GiB/s ... 10848` expert
+  copies. Metrics after sweep: 5 requests, `prompt_tokens=725,594`,
+  `reused=475,136`, `output_tokens=710`, `drafts_offered=441`,
+  `drafts_accepted=249`, `acceptance_total=0.565`, `mtp=1`,
+  `vram_experts 5312/14336`.
+- **Tight-headroom caveat:** at 256K full fill the run reached **23,657 MiB
+  used / 482 MiB free** (power peak 236.58 W, temp 52 °C), versus 23,098 /
+  1,041 MiB for the earlier MTP-off reserve-4.0 sweep. The wave of
+  `[pp-pool]` expert staging completed (cold 81.36 s; warm 2.81 s), but
+  482 MiB free is close to the low-headroom region that previously collapsed
+  at 0.29 GiB/s under other machine states. This is **one run, no repeats**;
+  default OpenCode 256K remains MTP off + reserve 4.0 for stability.
+- **Not a controlled A/B:** compared with the earlier MTP-off reserve-4.0
+  256K sweep (240,844 prompt, 2,744.4 tok/s prefill, TTFT 88.250 s, filled
+  decode 67.5, warm 3.281 s/81.5 tok/s decode, warm completion 556, min free
+  1,041 MiB), this run was later, had different machine commit pressure, a
+  smaller hot pool (5,184 vs 5,387), and different warm completion length
+  (323 vs 556). Prefill was 2,962.0 tok/s (+7.9%), filled decode 71.1
+  (+5.3%), and warm greedy decode 113.0 (+38.7%) — single-run, cross-time
+  observations, not proof that MTP or reserve 3.0 caused the prefill gain.
+  The direct MTP evidence is the non-zero draft counts at both 240K prompt
+  ends; filled decode at temp 1.0 still had `draft_n=0`.
+- **Maximum MTP-on context tested:** **262,144 configured** (actual prompt
+  240,845 cold / 241,862 warm), all 3-depth checks passed. 512K/1M and
+  repeated 256K MTP-on runs remain untested. The OpenCode 256K entry still
+  advertises `--mtp off` + reserve 4.0 and has no `greedy` variant (default
+  temp 1.0 would get no drafts); use this MTP-on reserve-3.0 launch only as
+  an experimental greedy option until repeated runs justify promoting it.
 
 ### Runtime crash / machine-pressure caveat
 
@@ -468,7 +540,7 @@ match the selected OpenCode model.
 | OpenCode model | API model ID | Required launch | OpenCode limit (ctx / output) | Variants (request body) | Smoke status |
 |---|---|---|---|---:|---|
 | `strata-nemochonk/nemochonk-compact-128k` | `nemochonk-compact` | Strata `--context 128k --mtp on --set NCX_RESERVE_GIB=3.0` (command above) | 131,072 / 32,768 | `off`, `low`, `high`, `max` (`reasoning_effort`); `greedy` (`reasoning_effort: low` + `temperature: 0`) | default (`high`), `#off`, `#greedy` passed on clean server; `#max` returned OK earlier; `#low` not separately smoke-run (its effort is covered by `#greedy`) |
-| `strata-nemochonk/nemochonk-compact-256k` | `nemochonk-compact` | Strata `--context 256k --mtp off --set NCX_RESERVE_GIB=4.0` | 262,144 / 32,768 | `off`, `low`, `high`, `max` (`reasoning_effort`) | default (`high`) and `#off` passed; **recommended for OpenCode default sampling** |
+| `strata-nemochonk/nemochonk-compact-256k` | `nemochonk-compact` | Strata `--context 256k --mtp off --set NCX_RESERVE_GIB=4.0` | 262,144 / 32,768 | `off`, `low`, `high`, `max` (`reasoning_effort`) | default (`high`) and `#off` passed; **recommended for OpenCode default sampling**. A later 256K MTP-on reserve-3.0 full sweep passed but is experimental (482 MiB free); no `greedy` variant is configured on this entry |
 | `llamacpp-nemochonk/nemochonk-q8kxl-32k` | `nemochonk-nano-95b-a7b-ud-q8_k_xl` | `.\scripts\start_nemochonk.ps1 -Label <label> -Run` (32K default; stop with `.\scripts\stop_nemochonk.ps1 -Label <label>`) | 32,768 / 16,384 | `low`, `high`, `max` via `chat_template_kwargs.reasoning_effort` | default (`high`) and `#max` passed; reference/eval option, not daily speed |
 
 - **Strata 256K launch** (recommended OpenCode server):
@@ -514,6 +586,15 @@ match the selected OpenCode model.
     128K MTP-on entry is a **greedy/MTP option**; the 256K `--mtp off`
     server is the more headroom-stable choice for ordinary OpenCode use and
     supports 128K-256K context.
+  - **256K MTP-on experiment (10:43:26 full sweep):** works and passes
+    3-depth needle at 240,845 prompt (see 256K MTP tests above), with
+    `DMTP-5 loaded` and MTP drafts active on greedy requests. It is **not**
+    wired into `nemochonk.ps1` or as a `greedy` variant on this OpenCode
+    model yet, because minimum free VRAM was only 482 MiB (tight) and
+    default OpenCode temp 1.0 would still get no drafts. To try it, launch
+    the 256K server with `--mtp on --set NCX_RESERVE_GIB=3.0` instead of
+    the recommended command and use greedy/temp-0 requests; keep the
+    default 256K entry on MTP off + reserve 4.0 otherwise.
 - **llama.cpp Q8 32K smoke:** helper started `llama-server.exe` (b13559,
   `UD-Q8_K_XL` + `mmproj-BF16.gguf`, 32,768 context, q8_0 K/V,
   `--n-cpu-moe 999`) in 42.7 s; VRAM **15,045 used / 9,094 free MiB**; alias
@@ -611,6 +692,16 @@ lines normalized; measured values are unchanged.
   `engine-compact-128k-mtp-eval-and-128k-sweep.txt`,
   `engine-compact-256k-mtp-reserve4-spec-off.txt`,
   `engine-compact-256k-mtp-reserve3-pinned-fail-attempt.txt`
+- 256K MTP-on reserve-3.0 full sweep (10:43:26):
+  `mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` + `.md`,
+  `launch-compact-256k-mtp-reserve3-full.json`,
+  `choices-compact-256k-mtp-reserve3-full.json`,
+  `models-strata-256k-mtp-reserve3-full.json`,
+  `metrics-strata-256k-mtp-reserve3-before-sweep.json`,
+  `metrics-strata-256k-mtp-reserve3-after-sweep.json`,
+  `engine-compact-256k-mtp-reserve3-full.txt`,
+  `server-compact-256k-mtp-reserve3-full.txt`,
+  `machine-state-20261221-256k-mtp-end.txt`
 - OpenCode smoke/follow-up: `launch-compact-128k-mtp-clean.json`,
   `choices-compact-128k-mtp-clean.json`,
   `models-strata-128k-mtp-clean.json`,
