@@ -1,0 +1,9 @@
+timestamp=2026-12-21T09:56:40.4358951+07:00
+ports: 18096/18097/18098/18099 free
+processes: none matching strata-nemochonk|strata-vision|serve.server|llama-server|strata_control.runtime
+idle_vram_used_mib=1235
+idle_vram_free_mib=22904
+ram_free_gib=92.4
+ram_used_gib=35.3
+\\pdebz\memory\committed bytes = 73.03 GiB
+\\pdebz\memory\commit limit = 185.44 GiB

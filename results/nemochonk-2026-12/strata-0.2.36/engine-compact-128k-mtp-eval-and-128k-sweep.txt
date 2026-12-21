@@ -1,0 +1,43 @@
+[strata] 2026-12-21 09:20:33 engine started: C:\Users\MSI\AppData\Local\Strata\components\shapes\nemochonk\engine\0.1.88-windows-x86_64-cuda-cuda13\strata-nemochonk.exe --serve --model D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Compact.strata --ctx 131072 --dmtp5 D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-DMTP5.strata --vision D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Vision.strata --vision-mode cpu --ram-gib 30.48 --vram-gib 23.64
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (0.4s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=131072, kv=bf16)
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] Section 1 (4.77 GiB) read sequentially in 2.5s
+[ncx] ARCH NVIDIA GeForce RTX 4090: sm_89, 128 SMs, L2 72 MiB, VRAM 24.0 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 3.000 GiB, drafting default off, tmax 4096, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 4.33 + state 0.04 (kv_max 1.25 elastic) + scratch 2.30 + experts 11.76 (pool 3776) = 20.28 GiB of budget 23.28 GiB
+[ncx] trunk uploaded: 4.33 GiB in 3.5s
+[ncx] experts: POOL 5184 exact-size hot slots + 128 scratch x 3.19 MiB (11.83 GiB VRAM, elastic VMM), pinned RAM 30.48 GiB, pageable RAM 0.24 GiB, seeded 5184 hot experts in 30.4s
+[ncx] READY: trunk 4.33 GiB + experts 11.83 GiB (pool) + state 0.03 GiB; GPU used 20.11 GiB of 23.99 GiB (plan 20.28 GiB, delta -170 MiB); load 33.9s
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] DMTP-5 loaded: 512/512 experts (939.0 MiB, top_k=10, rmode=0), 2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history gdp_commit (32 GDP layers, 9.0 MiB), total delta 1073.0 MiB (1.048 GiB) in 0.4s
+[ncx] serve: speculative decode on (experts in VRAM 36%)
+[kv] pos 16: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.21 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.19 GiB
+[kv] pos 30: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.23 GiB
+[ncx] MTP_STATS used=138 accepted=183 drafted=314 cycles=151 emitted=348
+[ncx] spec: pred 0/0 accepted, lookup 14/31 accepted, 349 tokens in 2282 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.19 GiB
+[kv] pos 33: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.24 GiB
+[ncx] grouped prefill experts active (INT8 mma fused)
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.19 GiB
+[kv] pos 82: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.23 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.18 GiB
+[kv] pos 52: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.23 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.19 GiB
+[kv] pos 56: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.23 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.19 GiB
+[kv] pos 59: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.23 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.19 GiB
+[kv] pos 58: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.23 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.05 GiB
+[kv] pos 1996: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.10 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.06 GiB
+[kv] pos 120445: mapped 1.172 GiB of 1.25 GiB reserved; device used 22.23 GiB
+[pp-pool] prefill chunk 4096 (super 32768, S=8, decode 4096): 1.96 GiB borrowed from 1043 hot slots (1043 evicted, 19%), 121 stg groups, 21 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 1043 experts (0 reused untouched, zero copy), 2 ms issue (prefill 33.75s since begin)
+[pp-pool] PCIe during the prefill: 491.70 GiB of expert slabs uploaded in 33.75s = 14.57 GiB/s (15.64 GB/s) average, 227449 expert copies
+[ncx] MTP_STATS used=43 accepted=77 drafted=116 cycles=48 emitted=128
+[ncx] spec: pred 0/0 accepted, lookup 3/10 accepted, 129 tokens in 1243 ms
+[ncx] MTP_STATS used=182 accepted=175 drafted=282 cycles=216 emitted=438
+[ncx] spec: pred 0/0 accepted, lookup 47/78 accepted, 439 tokens in 3915 ms

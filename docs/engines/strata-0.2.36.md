@@ -1,7 +1,8 @@
 # Strata 0.2.36 (`strata-nemochonk` 0.1.88) — Mistral 5 Nano / NemoChonk Nano 95B-A7B
 
-**Status:** latest-Strata compatibility check and live Compact-pack test on
-2026-12-21. The original llama.cpp `UD-Q8_K_XL` audit remains in
+**Status:** latest-Strata compatibility check, live Compact-pack test,
+headroom fix, DMTP-5 MTP follow-up and OpenCode integration on 2026-12-21.
+The original llama.cpp `UD-Q8_K_XL` audit remains in
 [full audit](../full-audit.md); this page covers the separate **Strata-native
 `.strata` pack** path and does not replace or mix with the GGUF results.
 
@@ -27,7 +28,8 @@
   `launch\compact-32k.*`, `launch\compact-256k.*` and `procs\*`. Existing
   Qwen4 engines/files were not changed.
 - **Model data:** `D:\Strata0236\data\models\nemochonk\` (35.53 GiB Compact +
-  1.62 GiB Vision; DMTP5 not downloaded).
+  1.62 GiB Vision + 1.00 GiB DMTP-5, downloaded and SHA-256 verified in the
+  MTP follow-up below).
 
 Raw evidence: `results/nemochonk-2026-12/strata-0.2.36/` (`strata-version.txt`,
 `strata-engines.txt`, `strata-doctor.txt`, `update-check-v0.2.36.json`,
@@ -53,7 +55,7 @@ it runs only its own `.strata` packs from
 |---|---:|---:|---|
 | `NemoChonk-Nano-95B-A7B-Compact.strata` | 38,153,666,560 | 35.53 | Part of experts re-coded to 3/2 bits; ~40 GiB VRAM+RAM target; downloaded/tested |
 | `NemoChonk-Nano-95B-A7B-Ultra.strata` | 50,699,124,736 | 47.22 | Experts keep original 4.25-bit MXFP4; needs ~47 GiB VRAM+RAM for full speed; not downloaded/tested |
-| `NemoChonk-Nano-95B-A7B-DMTP5.strata` | 1,075,544,064 | 1.00 | Optional DMTP-5 drafter; not downloaded/tested |
+| `NemoChonk-Nano-95B-A7B-DMTP5.strata` | 1,075,544,064 | 1.00 | Optional DMTP-5 drafter; downloaded, SHA-256 verified, tested in MTP follow-up below |
 | `NemoChonk-Nano-95B-A7B-Vision.strata` | 1,742,110,720 | 1.62 | Picture reader; downloaded and used in CPU mode |
 
 **Compact is a Strata-native requantization, not the Unsloth `UD-Q8_K_XL`
@@ -86,8 +88,10 @@ D:\Strata0236\terminal\current\bin\strata.cmd launch `
   **23,535 MiB used / 604 MiB free** (desktop included).
 - Engine log (`drafting=off`, `mtp=0`, request timings `draft_n=0`) also prints
   `serve: speculative decode on (experts in VRAM 47%)` and `spec: pred 0/0
-  accepted, lookup ... accepted`; this is internal engine behaviour and is
-  **not** a DMTP-5 test. DMTP5 shard was not downloaded; `--mtp on` not tested.
+  accepted, lookup ... accepted`; this 32K run is **not** a DMTP-5 test
+  (metrics `mtp=0`, no DMTP-5 loaded). DMTP-5 was downloaded and tested later
+  in the MTP follow-up below; that engine line also appears without DMTP-5,
+  so `DMTP-5 loaded`, `mtp=1` and non-zero draft counts are the proof.
 
 ### Correctness gate (`run_cross_engine_eval.py`, `low`, max 1024)
 
@@ -195,10 +199,11 @@ Observations and caveats:
   (`NCX_RESERVE_GIB=3.0`) for 128K or 4.0 GiB for 256K; both tiers then
   complete with the 3-depth needle passing. The bullets and table above
   remain the default-reserve record.
-- **No DMTP-5 result:** launch kept `drafting=off` on this setup; the 1 GiB
-  DMTP5 shard was not downloaded. Upstream release notes list RTX 4090
-  Compact 128K writing at 114.84 tok/s plain / 210.3 DMTP-5 (Linux, CUDA
-  12.8, official benchmark) — **upstream claim, not reproduced here**.
+- **No DMTP-5 result in this default sweep:** launch kept `drafting=off` on
+  this setup; the 1 GiB DMTP-5 shard was downloaded and tested only in the
+  follow-up below. Upstream release notes list RTX 4090 Compact 128K writing
+  at 114.84 tok/s plain / 210.3 DMTP-5 (Linux, CUDA 12.8, official
+  benchmark) — **upstream claim, not reproduced here**.
 - **Server stopped at end:** Strata `launch --stop` stopped the Compact server;
   ports 18096–18099 are free and no `strata-nemochonk`, `strata-vision`,
   `serve.server` or `strata_control.runtime` processes remain. Latest end
@@ -284,8 +289,8 @@ passed all 3-depth needle facts (`service_codename CEDAR-HARBOR`,
   different tier and settings, not a single-variable decode comparison).
   The 128K row uses reserve 3.0 and the 256K row 4.0; no single reserve was
   tested across both tiers and 128K was not re-run with 4.0. Each row is one
-  sweep run; no repeated timing samples. 512K/1M untested; DMTP-5 and Ultra
-  untested.
+  sweep run; no repeated timing samples. 512K/1M and Ultra untested; DMTP-5
+  was tested later in the MTP follow-up below (this headroom run is MTP off).
 - **Launcher plan vs engine log:** the launcher's JSON `nemochonk_plan` still
   shows the generic ~15 GiB hot-expert plan (`vram_use_gib 21.89`); the
   engine log (`reserve 3.000/4.000 GiB`) is authoritative for the reduced
@@ -303,6 +308,239 @@ passed all 3-depth needle facts (`service_codename CEDAR-HARBOR`,
   `strata_control.runtime` processes; idle VRAM **1,358 MiB used / 22,781 MiB
   free**; RAM **40,914 MiB used / 89,850 MiB free**
   (`machine-state-strata-20261221-reserve-end.txt`).
+
+## DMTP-5 MTP follow-up (128K MTP on, 256K MTP off)
+
+**Shard.** Downloaded the optional `NemoChonk-Nano-95B-A7B-DMTP5.strata`
+(1,075,544,064 bytes / 1.00 GiB) into
+`D:\Strata0236\data\models\nemochonk\` with a `.done` marker and verified
+SHA-256
+`af6e03223b72cf7533fee38bd378751f35c94bb081b6051ea75d68ab227aa86a`.
+Ultra was not downloaded.
+
+### 128K server with `--mtp on` and reserve 3.0
+
+Launch (fresh server, port 18096, API key `local`, model id
+`nemochonk-compact`):
+
+```powershell
+$env:STRATA_DATA_DIR = 'D:\Strata0236'
+D:\Strata0236\terminal\current\bin\strata.cmd launch `
+  --family nemochonk --model Compact --context 128k `
+  --data-dir D:\Strata0236\data --port 18096 --parallel 1 `
+  --api-key local --tune skip --access local --vision cpu `
+  --no-tui --yes --mtp on --set NCX_RESERVE_GIB=3.0
+```
+
+- Engine args included
+  `--dmtp5 D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-DMTP5.strata`.
+- Clean launch at 09:49:55: PLAN 20.28 GiB of budget 23.28 GiB; `POOL 5184
+  exact-size hot slots` (36% of 14,336 experts; plan experts 11.76 GiB),
+  pinned RAM 30.48 GiB; `READY` `GPU used 19.99 GiB of 23.99 GiB` (load
+  57.3 s); `DMTP-5 loaded: 512/512 experts (939.0 MiB, top_k=10, rmode=0),
+  2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history
+  gdp_commit (32 GDP layers, 9.0 MiB), total delta 1095.6 MiB (1.070 GiB)`.
+  `nvidia-smi` after load: **21,186 MiB used / 2,953 MiB free**; after the
+  OpenCode requests: **21,383 / 2,756 MiB**. Metrics after load:
+  `mtp=1`, `drafting.on=true`, `vram_experts 5312/14336`.
+- **MTP is greedy-only in these runs:** requests with `temperature=0`
+  (eval identity, sweep cold/warm, OpenCode `#greedy`) got drafts; requests
+  with `temperature=1.0` (eval probes/decode, sweep filled-context decode,
+  OpenCode default and `#off`) reported `draft_n=0` / `drafts_offered=0`.
+- **Engine log caveat:** `serve: speculative decode on (experts in VRAM ...)`
+  also printed on launches without DMTP-5 (`--mtp off`, metrics `mtp=0`).
+  Treat `DMTP-5 loaded`, metrics `mtp=1` and non-zero draft counts as proof
+  of actual MTP use, not that log line alone.
+
+### Correctness gate (`run_cross_engine_eval.py`, 128K MTP on)
+
+Raw:
+`mtp-eval/cross-engine-eval-strata-0.2.36-compact-mtp-20261221-092129.json`.
+Same protocol as the baseline gate: top-level effort `low`, temp 0 identity,
+temp 1.0 other probes/decode, top_p 1.0, top_k 0, min_p 0.005, seed 42,
+max 1,024, `cache_prompt:false`. **All 5/5 checks passed**
+(`all_checks_passed=true`); all rows `cache_n=0`.
+
+| Cell | Prompt / completion (reasoning tokens) | TTFT / prefill | Decode | Drafts offered / accepted | Wall | Finish / result |
+|---|---:|---|---:|---:|---:|---|
+| Identity (temp 0) | 30 / 349 (327) | 0.422 s; 85.9 tok/s | **152.9 tok/s** | **314 / 183** (58.3%) | 2.687 s | `stop`; pass |
+| `17 x 23` | 33 / 28 (25) | 0.282 s; 147.9 tok/s | 74.3 tok/s | 0 / 0 | 0.657 s | `stop`; pass (`391`) |
+| Strict JSON | 82 / 279 (150) | 0.390 s; 241.1 tok/s | 80.3 tok/s | 0 / 0 | 3.859 s | `stop`; pass |
+| `is_prime` | 52 / 318 (239) | 0.344 s; 170.1 tok/s | 80.7 tok/s | 0 / 0 | 4.281 s | `stop`; pass (6/6) |
+| Decode 1 | 56 / 1,024 (527) | 0.422 s; 111.7 tok/s | 80.0 tok/s | 0 / 0 | 13.172 s | `length`; pass |
+| Decode 2 | 59 / 1,024 (527) | 0.407 s; 142.6 tok/s | 83.1 tok/s | 0 / 0 | 12.594 s | `length`; pass |
+| Decode 3 | 58 / 1,024 (527) | 0.391 s; 132.5 tok/s | 83.2 tok/s | 0 / 0 | 12.609 s | `length`; pass |
+
+Engine log for the greedy identity request:
+`MTP_STATS used=138 accepted=183 drafted=314 cycles=151 emitted=348`.
+Sampled decode mean 82.1 tok/s (80.0-83.2). No identical-protocol non-MTP
+128K eval was recorded, so 152.9 tok/s is observed MTP-on greedy throughput,
+not a controlled A/B speedup. Upstream's RTX 4090 128K DMTP-5 claim (210.3
+tok/s, Linux, CUDA 12.8) was **not** reproduced.
+
+### 128K calibrated sweep with MTP on
+
+Raw: `mtp-sweep-128k/context-sweep-20261221-092253.json` (+ `.md`);
+`summary`: 1 tier run, 1 OK, all 3 needle depths pass; VRAM peak 22,548 MiB
+/ min free 1,591 MiB; duration 45.78 s; engine `mtp=1`. Same sweep protocol
+as the headroom follow-up (usage-fallback calibration, `fallback_scale
+1.059`, max_tokens 1024, decode_tokens 256, warm_append 1000, top-level
+effort `low`).
+
+| Tier | Actual prompt / fill | Cold prefill & TTFT | Filled-context decode | Warm prefix + append | VRAM peak / min free | 3-depth needle | Drafts offered / accepted |
+|---|---:|---|---:|---|---:|---|---:|
+| **128K** (131,072) | 120,445 / **91.89%** (target 120,586, band 117,965-124,518; attempt 1) | **3,572.9 tok/s**, TTFT **34.063 s** (wall 35.125 s; server prompt 33,710.8 ms; 129 completion, 72 reasoning, `stop`) | **77.1 tok/s** (256 completion, `length`, `cache_n=118,784`, prompt 120,475, TTFT 0.922 s, wall 4.234 s, `draft_n=0`) | prompt 121,462 (+1,017 tokens), TTFT **1.125 s** (2,955.6 tok/s), decode **112.1 tok/s**, completion 439 (415 reasoning, `stop`), `WARM_ACK` true, wall 5.000 s | 22,548 / 1,591 MiB | **all PASS** (10% / 50% / 90%) | cold 116 / 77; filled 0 / 0; warm 282 / 175; sweep total **398 / 252** (63.3%) |
+
+- MTP acceptance from metrics after eval+sweep:
+  `drafts_offered_total=712`, `drafts_accepted_total=435`,
+  `acceptance_total=0.611` (435/712 across both runs).
+- Cold/warm requests were greedy (drafts offered); the filled-context decode
+  used temp 1.0 (`draft_n=0`). One run, no repeats. This sweep differs from
+  the earlier plain reserve-3.0 sweep (120,444 prompt, 3,625.8 tok/s prefill,
+  TTFT 33.547 s, filled decode 72.5, warm decode 91.0) in prompt/append
+  tokens and request details; compare as separate runs, not a single-variable
+  A/B. Peak power 220.63 W, peak temp 51.0 °C.
+
+### 256K: MTP on turns speculative decode off
+
+- `--context 256k --mtp on --set NCX_RESERVE_GIB=4.0`
+  (`engine-compact-256k-mtp-reserve4-spec-off.txt`,
+  `launch-compact-256k-mtp-reserve4.json`,
+  `choices-compact-256k-mtp-reserve4.json`): DMTP-5 loaded (total delta
+  1.072 GiB) but only `POOL 4706` hot slots (33% of 14,336 experts), and the
+  engine logged `serve: speculative decode off (experts in VRAM 33%)`. No
+  request measurements in this state.
+- Two `--context 256k --mtp on --set NCX_RESERVE_GIB=3.0` attempts (09:38:31
+  and 09:39:45) both logged `pinned RAM tier: 30.48 GiB allocation failed
+  (resource already mapped)` and `pinned RAM 0.00 GiB, pageable RAM 0.00 GiB`
+  (pageable/PACK fallback); they are **unmeasured**
+  (`engine-compact-256k-mtp-reserve3-pinned-fail-attempt.txt`).
+- The validated 256K config stays `--mtp off --set NCX_RESERVE_GIB=4.0`:
+  POOL 5,387 hot slots (38%), READY 20.40-20.52 GiB, metrics `mtp=0`.
+
+### Runtime crash / machine-pressure caveat
+
+- Early 128K MTP-on OpenCode smoke (server 09:28:49) crashed on its first
+  17,956-token prompt: server log reports engine exit `3221226505`
+  (`0xC0000409`); Windows Application Event 1000/1001 records BEX64 in
+  `ucrtbase.dll` offset `0xa527e` for `strata-nemochonk.exe`. Engine log ended
+  at `[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots
+  (96/half)` for `super 17956, S=5, decode 4096` (1.38 GiB borrowed from 762
+  hot slots). Strata auto-restarted the engine; the retry completed the same
+  prompt (17,956 / 39 completion; request `10c6443568ba`). Raw:
+  `server-compact-128k-mtp-opencode-crash-restart.txt`,
+  `engine-compact-128k-mtp-opencode-crash-restart.txt`.
+- A subsequent 128K launch with `--mtp off --set NCX_RESERVE_GIB=3.0`
+  (09:31:58; POOL 5,862, pinned RAM 30.48 GiB) crashed the same way three
+  times (09:31:58, 09:33:20, 09:34:09) on the 17,956-token prefill and
+  exhausted the auto-restart limit; OpenCode exited 1. Both logs are in the
+  files above.
+- Root cause was not isolated. The machine was under heavy memory-commit
+  pressure from unrelated processes at the time: `kiri-win.exe` held
+  ~134.7 GiB private commit, and system committed/limit read ~179.6/222.9
+  GiB before load and ~235.5/237.9 GiB while the engine held 30.48 GiB
+  pinned RAM. This is an observed environmental factor, not a proven cause.
+- A clean launch of the same 128K MTP-on reserve-3.0 config at 09:49:55
+  (POOL 5,184, pinned RAM 30.48 GiB) passed default, `#off` and `#greedy`
+  OpenCode smoke with no engine restart (see below; logs
+  `engine-compact-128k-mtp-opencode-clean.txt`,
+  `server-compact-128k-mtp-opencode-clean.txt`,
+  `server-compact-128k-mtp-opencode-greedy.txt`). Verify `pinned RAM 30.48
+  GiB` and `DMTP-5 loaded` in the engine log and re-check after any crash.
+
+## OpenCode integration and smoke validation (2026-12-21)
+
+OpenCode config `C:\Users\MSI\.config\opencode\opencode.jsonc` (JSONC) was
+backed up before each edit:
+`opencode.jsonc.bak-before-nemochonk-20261221-092619` (before adding the
+providers), `opencode.jsonc.bak-before-nemochonk-greedy-20261221` (before
+the `greedy` variant) and
+`opencode.jsonc.bak-before-nemochonk-labels-20261221` (before updating the
+picker labels). The global default model was **not changed**
+(`opencode-go/deepseek-v4.1-flash`); existing providers (`strata-qwen4`,
+`strata-muse`, `basalt-qwen4`, `openrouter`) were untouched. Only the new
+`strata-nemochonk` and `llamacpp-nemochonk` providers were added.
+
+Both providers use **`http://127.0.0.1:18096/v1`** with `apiKey: local`.
+Only one server can run on :18096, and the running server/API model ID must
+match the selected OpenCode model.
+
+| OpenCode model | API model ID | Required launch | OpenCode limit (ctx / output) | Variants (request body) | Smoke status |
+|---|---|---|---|---:|---|
+| `strata-nemochonk/nemochonk-compact-128k` | `nemochonk-compact` | Strata `--context 128k --mtp on --set NCX_RESERVE_GIB=3.0` (command above) | 131,072 / 32,768 | `off`, `low`, `high`, `max` (`reasoning_effort`); `greedy` (`reasoning_effort: low` + `temperature: 0`) | default (`high`), `#off`, `#greedy` passed on clean server; `#max` returned OK earlier; `#low` not separately smoke-run (its effort is covered by `#greedy`) |
+| `strata-nemochonk/nemochonk-compact-256k` | `nemochonk-compact` | Strata `--context 256k --mtp off --set NCX_RESERVE_GIB=4.0` | 262,144 / 32,768 | `off`, `low`, `high`, `max` (`reasoning_effort`) | default (`high`) and `#off` passed; **recommended for OpenCode default sampling** |
+| `llamacpp-nemochonk/nemochonk-q8kxl-32k` | `nemochonk-nano-95b-a7b-ud-q8_k_xl` | `.\scripts\start_nemochonk.ps1 -Label <label> -Run` (32K default; stop with `.\scripts\stop_nemochonk.ps1 -Label <label>`) | 32,768 / 16,384 | `low`, `high`, `max` via `chat_template_kwargs.reasoning_effort` | default (`high`) and `#max` passed; reference/eval option, not daily speed |
+
+- **Strata 256K launch** (recommended OpenCode server):
+  ```powershell
+  $env:STRATA_DATA_DIR = 'D:\Strata0236'
+  D:\Strata0236\terminal\current\bin\strata.cmd launch `
+    --family nemochonk --model Compact --context 256k `
+    --data-dir D:\Strata0236\data --port 18096 --parallel 1 `
+    --api-key local --tune skip --access local --vision cpu `
+    --no-tui --yes --mtp off --set NCX_RESERVE_GIB=4.0
+  ```
+  Launch 09:27:06: POOL 5,387 hot slots (38%), pinned RAM 30.48 GiB, READY
+  20.52 GiB of 23.99 GiB (load 36.1 s), no DMTP-5 loaded, metrics `mtp=0`,
+  `drafting.off=true`. OpenCode default and `#off` returned `OK` (exit 0);
+  metrics totals: 5 requests, 36,822 prompt tokens, 236 output tokens,
+  0 drafts, 0 reuse, no engine restart. Raw:
+  `launch-compact-256k-reserve4-mtpoff.json`,
+  `choices-compact-256k-reserve4-mtpoff.json`,
+  `engine-compact-256k-reserve4-mtpoff.txt`,
+  `metrics-strata-256k-reserve4-mtpoff-after-opencode.json`.
+- **Strata 128K clean smoke (09:49:55 server):**
+  - Default `opencode run --standalone --auto -m
+    strata-nemochonk/nemochonk-compact-128k "Reply with exactly: OK"`:
+    printed `OK`, exit 0, client wall 30.3 s (includes OpenCode start and a
+    19,266-token prompt; engine request 7.0 s, 33 completion, 63.4 tok/s).
+    `#off`: `OK`, exit 0, wall 10.3 s (19,256-token prompt, 2 completion,
+    engine 6.4 s). After these two, metrics: 5 requests, 39,434 prompt
+    tokens, 230 output tokens, `drafts_offered=0` — server default temp 1.0
+    does not draft. No engine restart. Raw:
+    `metrics-strata-128k-mtp-after-opencode-clean.json`,
+    `launch-compact-128k-mtp-clean.json`,
+    `choices-compact-128k-mtp-clean.json`,
+    `models-strata-128k-mtp-clean.json`.
+  - `#greedy`: printed `OK`, exit 0, wall 11.9 s. Latest request: prompt
+    19,266 / completion 18, wall 6.8 s, `decode_tok_s=68.5`,
+    `drafts_offered=10`, `drafts_accepted=6`. Engine line:
+    `MTP_STATS used=5 accepted=6 drafted=10 cycles=11 emitted=17`.
+    Cumulative metrics after `#greedy`: 7 requests, 59,153 prompt tokens,
+    337 output tokens, 10/6 drafts (60.0% acceptance). Raw:
+    `metrics-strata-128k-mtp-after-opencode-greedy.json` and the clean/greedy
+    engine/server logs.
+  - Because OpenCode's default sampling (temp 1.0) got no drafts, the
+    128K MTP-on entry is a **greedy/MTP option**; the 256K `--mtp off`
+    server is the more headroom-stable choice for ordinary OpenCode use and
+    supports 128K-256K context.
+- **llama.cpp Q8 32K smoke:** helper started `llama-server.exe` (b13559,
+  `UD-Q8_K_XL` + `mmproj-BF16.gguf`, 32,768 context, q8_0 K/V,
+  `--n-cpu-moe 999`) in 42.7 s; VRAM **15,045 used / 9,094 free MiB**; alias
+  `nemochonk-nano-95b-a7b-ud-q8_k_xl`. OpenCode default (`high`) returned
+  `OK`, exit 0, wall 151.5 s; `#max` returned `OK`, exit 0, wall 139.8 s.
+  The two main 19,254-token prompts logged: default prompt eval
+  124,440.15 ms / 19,254 tokens = **154.72 tok/s**, eval 657.51 ms / 17
+  tokens = **24.33 tok/s**; `#max` prompt eval 121,008.90 ms / 19,254 =
+  **159.11 tok/s**, eval 757.17 ms / 19 = **23.77 tok/s**. Stop helper
+  confirmed the port clear and VRAM back to 1,209 MiB idle. Raw:
+  `results/nemochonk-2026-12/opencode-smoke/llamacpp-q8kxl-32k-launch.json`
+  and `llamacpp-q8kxl-32k-stderr.txt`.
+- **Validation:** `opencode debug config` exit 0; `opencode models` lists
+  `llamacpp-nemochonk/nemochonk-q8kxl-32k`,
+  `strata-nemochonk/nemochonk-compact-128k` and
+  `strata-nemochonk/nemochonk-compact-256k`; `opencode reload` printed
+  `Configuration reloaded` (exit 0). Evidence:
+  `results/nemochonk-2026-12/opencode-smoke/opencode-validation.txt`.
+- **End state (2026-12-21 09:56:30 +07:00):** all servers stopped; ports
+  18096/18097/18098/18099 free; no `strata-nemochonk`, `strata-vision`,
+  `serve.server`, `llama-server.exe` or `strata_control.runtime` processes;
+  idle VRAM **1,235 MiB used / 22,904 MiB free**; RAM **35.3 GiB used /
+  92.4 GiB free**; commit 73.03 / 185.44 GiB
+  (`results/nemochonk-2026-12/opencode-smoke/machine-state-20261221-opencode-end.txt`).
+  The `:8080` WSL app and the original Strata 0.1.83 terminal were left in
+  place; closing `opencode run` processes exited on their own (the hung early
+  background job was terminated separately).
 
 ## Artifact index (`results/nemochonk-2026-12/strata-0.2.36/`)
 
@@ -353,3 +591,32 @@ lines normalized; measured values are unchanged.
   `metrics-strata-256k-reserve3-after128k.json`,
   `metrics-strata-256k-reserve4-after256k.json`,
   `machine-state-strata-20261221-reserve-end.txt`
+- MTP follow-up: `mtp-eval/cross-engine-eval-strata-0.2.36-compact-mtp-20261221-092129.json`,
+  `mtp-sweep-128k/context-sweep-20261221-092253.json` + `.md`,
+  `launch-compact-128k-mtp.json`, `choices-compact-128k-mtp.json`,
+  `models-strata-128k-mtp.json`, `metrics-strata-128k-mtp-after-eval.json`,
+  `metrics-strata-128k-mtp-after-sweep.json`,
+  `launch-compact-256k-mtp-reserve4.json`,
+  `choices-compact-256k-mtp-reserve4.json`,
+  `engine-compact-128k-mtp-eval-and-128k-sweep.txt`,
+  `engine-compact-256k-mtp-reserve4-spec-off.txt`,
+  `engine-compact-256k-mtp-reserve3-pinned-fail-attempt.txt`
+- OpenCode smoke/follow-up: `launch-compact-128k-mtp-clean.json`,
+  `choices-compact-128k-mtp-clean.json`,
+  `models-strata-128k-mtp-clean.json`,
+  `launch-compact-256k-reserve4-mtpoff.json`,
+  `choices-compact-256k-reserve4-mtpoff.json`,
+  `engine-compact-256k-reserve4-mtpoff.txt`,
+  `metrics-strata-256k-reserve4-mtpoff-after-opencode.json`,
+  `metrics-strata-128k-mtp-after-opencode-clean.json`,
+  `metrics-strata-128k-mtp-after-opencode-greedy.json`,
+  `metrics-strata-128k-mtp-after-opencode.json`,
+  `engine-compact-128k-mtp-opencode-clean.txt`,
+  `engine-compact-128k-mtp-opencode-greedy.txt`,
+  `engine-compact-128k-mtp-opencode-crash-restart.txt`,
+  `server-compact-128k-mtp-opencode-clean.txt`,
+  `server-compact-128k-mtp-opencode-greedy.txt`,
+  `server-compact-128k-mtp-opencode-crash-restart.txt`;
+  under `results/nemochonk-2026-12/opencode-smoke/`:
+  `llamacpp-q8kxl-32k-launch.json`, `llamacpp-q8kxl-32k-stderr.txt`,
+  `opencode-validation.txt`, `machine-state-20261221-opencode-end.txt`.

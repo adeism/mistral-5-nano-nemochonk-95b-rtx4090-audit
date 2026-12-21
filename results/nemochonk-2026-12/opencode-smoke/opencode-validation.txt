@@ -1,0 +1,7 @@
+timestamp=2026-12-21T09:56:30.3900848+07:00
+opencode debug config exit=0
+opencode models | filter nemochonk:
+llamacpp-nemochonk/nemochonk-q8kxl-32k
+strata-nemochonk/nemochonk-compact-128k
+strata-nemochonk/nemochonk-compact-256k
+opencode reload output=Configuration reloaded exit=0

@@ -16,7 +16,10 @@ evidence in
 **Strata 0.2.36 rejects the Unsloth `UD-Q8_K_XL` GGUF** (shipped
 `strata-nemochonk` reads `.strata` packs only) and was instead tested with
 Strata's own requantized **Compact** pack (35.53 GiB). That is a separate
-cross-pack test, not a controlled A/B with the llama.cpp Q8 rows below.
+cross-pack test, not a controlled A/B with the llama.cpp Q8 rows below. The
+same follow-up verified the **DMTP-5** drafter (greedy-only drafts at 128K;
+256K stays `--mtp off` + reserve 4.0) and added validated OpenCode entries
+for Strata Compact 128K/256K and llama.cpp Q8 32K.
 
 ## Top Verdict & TL;DR
 
@@ -74,8 +77,25 @@ configured).
   servers with `NCX_RESERVE_GIB=3.0` passed **128K** (120,444 prompt,
   prefill **3,625.8 tok/s**, filled decode **72.5 tok/s**, 3-depth needle
   all pass) and with `=4.0` passed **256K** (240,844 prompt, **2,744.4
-  tok/s**, decode **67.5 tok/s**, all pass). 512K/1M, DMTP-5 and Ultra
-  untested. Full detail:
+  tok/s**, decode **67.5 tok/s**, all pass). 512K/1M and Ultra untested.
+  Full detail: [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
+- **DMTP-5 MTP + OpenCode follow-up (same day):** the 1.00 GiB DMTP-5 shard
+  was downloaded and SHA-256 verified. On the 128K `--mtp on --set
+  NCX_RESERVE_GIB=3.0` server (POOL 5,184, 36%; delta 1.070 GiB), eval
+  **5/5** passed with **greedy** identity **152.9 tok/s**, **314 drafted /
+  183 accepted (58.3%)**; temp 1.0 requests got **0 drafts** (80.0-83.2
+  tok/s decode). The 128K sweep passed all 3 needle depths: 120,445 prompt
+  (91.89%), prefill **3,572.9 tok/s**, TTFT **34.063 s**, filled decode
+  **77.1 tok/s** (`draft_n=0`), warm **112.1 tok/s** (282/175 drafts), VRAM
+  peak 22,548 / min free 1,591 MiB; eval+sweep drafts **435/712 (61.1%)**.
+  256K `--mtp on` + reserve 4.0 fell to 33% hot experts and logged
+  `speculative decode off`, so 256K stays `--mtp off` + reserve 4.0.
+  OpenCode entries were added and smoke-tested for
+  `strata-nemochonk/nemochonk-compact-128k` (+ `#greedy`),
+  `strata-nemochonk/nemochonk-compact-256k` (recommended for default
+  temp 1.0) and `llamacpp-nemochonk/nemochonk-q8kxl-32k` (Q8 reference);
+  `opencode debug config`, `opencode models` and `opencode reload` passed,
+  and all servers were stopped afterwards. Details:
   [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
 
 Deep dives: **[docs/full-audit.md](docs/full-audit.md)** (full report) ·
@@ -318,14 +338,15 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   not supported by the shipped NemoChonk engine (strata-nemochonk reads
   Strata's .strata packs only)."* Strata runs only its own packs: **Compact**
   (35.53 GiB, downloaded/tested), **Ultra** (47.22 GiB, not tested),
-  **Vision** (1.62 GiB, used on CPU) and optional **DMTP5** (1.00 GiB, not
-  downloaded).
+  **Vision** (1.62 GiB, used on CPU) and optional **DMTP-5** (1.00 GiB,
+  downloaded, SHA-256 verified and tested in the MTP follow-up below).
 - **Compact is a requantized Strata pack, not `UD-Q8_K_XL`:** the numbers
   below are cross-pack/cross-engine indicative only, not a controlled A/B.
 - **32,768-context server (`--vision cpu`, `--parallel 1`, API key `local`,
   port 18096):** ready in **17.2 s** (engine log), **23,535 MiB VRAM used /
   604 MiB free**, pinned RAM 30.48 GiB, 6,738 hot expert slots; `/v1/models`
-  id `nemochonk-compact`; metrics `drafting=off`, `mtp=0` (DMTP-5 not tested).
+  id `nemochonk-compact`; metrics `drafting=off`, `mtp=0` (this 32K run is
+  MTP off; not a DMTP-5 test).
   - **Correctness gate 5/5 passed** at `low`: identity response (uncertain,
     no token leak), `17x23=391`, strict JSON 3-object array, `is_prime` 6/6,
     3 x decode (`cache_n=0`).
@@ -361,6 +382,32 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
 | **128K** | `NCX_RESERVE_GIB=3.0` | 120,444 / 91.89% | **3,625.8 tok/s**; 33.547 s | 72.5 tok/s | 1.125 s (91.0 tok/s) | 22,858 / 1,281 MiB | **all PASS** |
 | **256K/262K** | `NCX_RESERVE_GIB=4.0` | 240,844 / 91.87% | **2,744.4 tok/s**; 88.250 s | 67.5 tok/s | 3.281 s (81.5 tok/s) | 23,098 / 1,041 MiB | **all PASS** |
 
+- **DMTP-5 MTP follow-up:** added the 1,075,544,064-byte DMTP-5 shard
+  (SHA-256
+  `af6e03223b72cf7533fee38bd378751f35c94bb081b6051ea75d68ab227aa86a`)
+  and launched a fresh 128K server with
+  `--mtp on --set NCX_RESERVE_GIB=3.0`: POOL 5,184 (36%), `DMTP-5 loaded:
+  512/512 experts ... total delta 1095.6 MiB (1.070 GiB)`, READY 19.99 GiB,
+  `nvidia-smi` 21,186 used / 2,953 free MiB, metrics `mtp=1`. Eval 5/5
+  passed; greedy identity **152.9 tok/s** with **314 drafted / 183 accepted
+  (58.3%)**, while temp 1.0 probes/decode stayed **80.0-83.2 tok/s** with
+  `draft_n=0`. The MTP 128K sweep (one run) passed all 3 needle depths:
+  120,445 prompt (91.89%), prefill **3,572.9 tok/s** / TTFT **34.063 s**,
+  filled decode **77.1 tok/s** (`draft_n=0`), warm decode **112.1 tok/s**
+  (282/175 drafts), VRAM peak 22,548 / min free 1,591 MiB; eval+sweep
+  metrics 435/712 drafts accepted (61.1%). 256K `--mtp on` + reserve 4.0
+  loaded DMTP-5 but only 33% hot experts and logged `speculative decode
+  off`; 256K MTP-on reserve-3.0 attempts hit pinned-RAM failure and are
+  unmeasured. Keep 256K on `--mtp off` + reserve 4.0. Early OpenCode smoke
+  hit engine `0xC0000409` (`ucrtbase.dll`) during peak machine commit
+  pressure; a clean relaunch passed (see full report).
+- **OpenCode entries (smoke-tested, all servers stopped):**
+  `strata-nemochonk/nemochonk-compact-128k` (128K MTP-on, variants incl.
+  `greedy` temp 0; default/#off/#greedy returned OK),
+  `strata-nemochonk/nemochonk-compact-256k` (recommended OpenCode default
+  temp 1.0; 256K `--mtp off` + reserve 4.0, default/#off OK) and
+  `llamacpp-nemochonk/nemochonk-q8kxl-32k` (Q8 32K reference; default/#max
+  OK, ~24 tok/s decode, ~155-159 tok/s prefill on 19K-token prompt).
 - **Long-prompt cliff and caveats:** default reserve allowed only 272–350 MiB
   free VRAM at 64K/128K. 64K attempt 1 (56,937 tokens) was fast (TTFT
   18.219 s; `pp-pool` PCIe 10.29 GiB/s), attempt 2 (60,259 tokens) slowed to
@@ -376,7 +423,8 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   `kv=bf16`); `--restart`/relaunch ~3 s after stop failed pinned-RAM
   allocation (`resource already mapped`, fell back to pageable/PACK; recorded
   and not measured) — wait until `strata-nemochonk.exe` exits. Vision ran on
-  CPU; DMTP-5 not downloaded/tested; Ultra not tested; 512K/1M untested.
+  CPU; DMTP-5 was tested later (see the MTP follow-up above); Ultra not
+  tested; 512K/1M untested.
   Server stopped at the end (ports 18096–18099 free; latest idle snapshot
   1,358 MiB used / 22,781 MiB free; RAM 40,914 MiB used / 89,850 MiB free).
 
@@ -417,18 +465,23 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   35.53 GiB Compact requantization — **not** a quant-only A/B with the
   llama.cpp Q8 rows. Long-context Strata rows needed extra VRAM reserve
   (`NCX_RESERVE_GIB=3.0` for 128K, `4.0` for 256K); default reserve left only
-  ~300 MiB free and collapsed at 128K. DMTP-5, Ultra, 512K/1M and
-  `NCX_KV_TYPE` were not validated there.
+  ~300 MiB free and collapsed at 128K. DMTP-5 was tested in the follow-up
+  above (128K greedy drafts; 256K MTP-on auto-disabled at 33% hot experts).
+  Ultra, 512K/1M and `NCX_KV_TYPE` were not validated there.
 - **Reasoning effort:** six-problem **6/6** at `low`, `high`, and `max` with
   enough output budget; completion tokens grow 631 → 1,473 → 2,424
   (30.7 → 58.6 → 93.0 s). A 2,048-token cap truncated `max` mid-reasoning, so
   leave headroom (`>=4096` for six-problem at max). Identity is weak at low
   effort and says "developed by Mistral" at max.
-- **Not tested:** MTP/speculative decoding (separate head needed; not
-  downloaded), Unsloth llama.cpp fork/Desktop, Mistral/vLLM, Basalt, Strata
-  Ultra/DMTP-5, video, real screenshots, multi-turn tool flows, concurrent
-  requests (`--parallel 1`), and quant/engine A/Bs. Unsloth's 172 tok/s RTX
-  5090 and 301/301 template-parity claims are upstream, not local.
+- **Not tested:** llama.cpp MTP/speculative decoding (separate MTP head not
+  downloaded; Strata Compact DMTP-5 was tested at 128K in the follow-up with
+  greedy-only drafts, and 256K stayed MTP off), Unsloth llama.cpp
+  fork/Desktop, Mistral/vLLM, Basalt, Strata Ultra, video, real screenshots,
+  multi-turn tool flows, concurrent requests (`--parallel 1`), and
+  quant/engine A/Bs. OpenCode validation was smoke only (single `OK`-style
+  replies at default/#off/#max/#greedy; not a coding-agent benchmark).
+  Unsloth's 172 tok/s RTX 5090 and 301/301 template-parity claims are
+  upstream, not local.
 - **Vision warning:** mmproj warmup reports unsupported CUDA `IM2COL` f32 and
   warns projector performance is suboptimal; synthetic PNG QA still passed
   4/4 (10.812 s). Image tokens default to a 2,116 cap (model supports 3,025).
@@ -475,9 +528,14 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   llama.cpp and Strata stopped). All ports 18096/18097/18098/18099 are free;
   latest idle snapshot (2026-12-21 09:07:52, after reserve follow-up):
   VRAM **1,358 MiB used / 22,781 MiB free**; RAM **40,914 MiB used /
-  89,850 MiB free**. Unrelated Kiri and the `:8080` WSL app were left
-  running; no Muse/Qwen4/DeepSeek server was running at audit start, so none
-  was restored.
+  89,850 MiB free**. Follow-up end state (09:56:30, after MTP/OpenCode
+  smokes): ports 18096-18099 free, no `strata-nemochonk`/`strata-vision`/
+  `serve.server`/`llama-server.exe` processes; VRAM **1,235 MiB used /
+  22,904 MiB free**; RAM **35.3 GiB used / 92.4 GiB free**
+  (`results/nemochonk-2026-12/opencode-smoke/machine-state-20261221-opencode-end.txt`).
+  Unrelated Kiri and the `:8080` WSL app were left running; no
+  Muse/Qwen4/DeepSeek server was running at audit start, so none was
+  restored.
 
 ## Related audit repositories
 
@@ -489,7 +547,7 @@ context standard:
 | [`muse-glimmer-1.5-30b-rtx4090-audit`](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit) | Multimodal image/video 30B audit: Q4/Q5 llama.cpp baseline, Q4-DFlash, Basalt-RTX40 NVFP4. Pick Muse for image/video input or highest local NVFP4/structured speed on this GPU. |
 | [`qwen4-35b-a3b-rtx4090-audit`](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit) | Daily 262K-context coding/agent driver: Swift IQ3_S + MTP on Strata 0.1.83; 262,144 default context. Pick Qwen4/Swift for routine long-context agent work. |
 | [`deepseek-v4.1-flash-1214-rtx4090-audit`](https://github.com/adeism/deepseek-v4.1-flash-1214-rtx4090-audit) | Memory-bound large-model feasibility: Strata-only context <=32K; official ISTA-DAS-Coder 20.93 tok/s mean or patched Strata 5.97 tok/s mean. Feasibility/quality work, not a daily driver. |
-| **This repository** (`mistral-5-nano-nemochonk-95b-rtx4090-audit`) | Mistral 5 Nano / NemoChonk Nano 95B-A7B Preview: 8-bit `UD-Q8_K_XL` lossless conversion (MXFP4 experts + BF16 rest), 95.2B total / 6.7B active, 1M-context multimodal MoE on llama.cpp with CPU expert offload. Latest Strata 0.2.36 rejects this GGUF and was tested separately with its own Compact `.strata` pack (128K/256K passed with extra VRAM reserve). Pick it to evaluate this model family, 8-bit MoE CPU+GPU offload on 24 GB, or Strata Compact feasibility. |
+| **This repository** (`mistral-5-nano-nemochonk-95b-rtx4090-audit`) | Mistral 5 Nano / NemoChonk Nano 95B-A7B Preview: 8-bit `UD-Q8_K_XL` lossless conversion (MXFP4 experts + BF16 rest), 95.2B total / 6.7B active, 1M-context multimodal MoE on llama.cpp with CPU expert offload. Latest Strata 0.2.36 rejects this GGUF and was tested separately with its own Compact `.strata` pack (128K/256K passed with extra VRAM reserve; DMTP-5 128K greedy-only drafts; 256K MTP off; OpenCode entries for Strata 128K/256K and llama.cpp Q8 32K). Pick it to evaluate this model family, 8-bit MoE CPU+GPU offload on 24 GB, or Strata Compact feasibility. |
 
 Only one of these servers can own the GPU/ports at a time: this audit uses
 `:18096`; Muse/DeepSeek use `:18097`, Basalt `:18098`, Qwen4/Strata `:18099`.
@@ -504,7 +562,7 @@ Stop one before starting another.
 | [`patches/`](patches/) | [README.md](patches/README.md) - upstream provenance and patch index (no local patches) |
 | [`scripts/`](scripts/) | launch/stop helpers, portable config, eval/sweep/probe clients, vision asset generator |
 | [`assets/`](assets/) | `vision-test.png` deterministic QA image |
-| [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | llama.cpp and Strata 0.2.36 raw JSON/Markdown, copied configs/logs as `.txt`, default-reserve sweep, reserve-adjusted 128K/256K follow-up, provenance |
+| [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | llama.cpp and Strata 0.2.36 raw JSON/Markdown, copied configs/logs as `.txt`, default-reserve sweep, reserve-adjusted 128K/256K follow-up, DMTP-5 MTP eval/sweep, OpenCode smoke logs/metrics, provenance |
 | [`LICENSE`](LICENSE) | MIT for scripts/patches; CC BY 4.0 for reports/measurement data |
 
 ## License

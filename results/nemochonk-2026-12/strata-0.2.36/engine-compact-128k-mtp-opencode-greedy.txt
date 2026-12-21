@@ -1,0 +1,20 @@
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 789 experts (0 reused untouched, zero copy), 2 ms issue (prefill 6.46s since begin)
+[pp-pool] PCIe during the prefill: 88.34 GiB of expert slabs uploaded in 6.46s = 13.67 GiB/s (14.68 GB/s) average, 41528 expert copies
+[kv] reset: unmapped 0.203 GiB (mapped now 0.000 GiB); device used 21.10 GiB
+[kv] pos 443: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.14 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.12 GiB
+[kv] pos 19256: mapped 0.203 GiB of 1.25 GiB reserved; device used 21.32 GiB
+[pp-pool] prefill chunk 4096 (super 19256, S=5, decode 4096): 1.43 GiB borrowed from 789 hot slots (789 evicted, 14%), 117 stg groups, 4 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 789 experts (0 reused untouched, zero copy), 1 ms issue (prefill 6.26s since begin)
+[pp-pool] PCIe during the prefill: 87.88 GiB of expert slabs uploaded in 6.26s = 14.04 GiB/s (15.08 GB/s) average, 41339 expert copies
+[kv] reset: unmapped 0.203 GiB (mapped now 0.000 GiB); device used 21.14 GiB
+[kv] pos 453: mapped 0.047 GiB of 1.25 GiB reserved; device used 21.18 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 21.19 GiB
+[kv] pos 19266: mapped 0.203 GiB of 1.25 GiB reserved; device used 21.39 GiB
+[pp-pool] prefill chunk 4096 (super 19266, S=5, decode 4096): 1.43 GiB borrowed from 789 hot slots (789 evicted, 14%), 117 stg groups, 4 ms
+[pp-pool] + 64 staging slots (0.20 GiB), scratch region now 192 slots (96/half)
+[pp-pool] restored 789 experts (0 reused untouched, zero copy), 1 ms issue (prefill 6.48s since begin)
+[pp-pool] PCIe during the prefill: 88.12 GiB of expert slabs uploaded in 6.48s = 13.60 GiB/s (14.60 GB/s) average, 41440 expert copies
+[ncx] MTP_STATS used=5 accepted=6 drafted=10 cycles=11 emitted=17
