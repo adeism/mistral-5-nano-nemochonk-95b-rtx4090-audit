@@ -6,11 +6,14 @@
 .DESCRIPTION
   Starts, stops and inspects one local model server and prints the matching
   OpenCode model. Profiles:
-    256k  Strata 0.2.36 Compact, 262144 ctx, MTP off, NCX_RESERVE_GIB=4.0
-          (recommended for ordinary OpenCode use)
-    128k  Strata 0.2.36 Compact, 131072 ctx, DMTP-5 MTP on, NCX_RESERVE_GIB=3.0
-          (MTP drafts only on greedy/temp 0 requests; use variant #greedy)
-    q8    llama.cpp b13559 UD-Q8_K_XL, 32768 ctx (reference/eval, slow)
+    256k      Strata 0.2.36 Compact, 262144 ctx, MTP off, NCX_RESERVE_GIB=4.0
+              (recommended for ordinary OpenCode use)
+    256k-mtp  Strata 0.2.36 Compact, 262144 ctx, DMTP-5 MTP on,
+              NCX_RESERVE_GIB=3.0 (greedy/temp-0 drafts only; full 256K sweep
+              passed but tight VRAM - measured 482 MiB free at peak)
+    128k      Strata 0.2.36 Compact, 131072 ctx, DMTP-5 MTP on, NCX_RESERVE_GIB=3.0
+              (MTP drafts only on greedy/temp 0 requests; use variant #greedy)
+    q8        llama.cpp b13559 UD-Q8_K_XL, 32768 ctx (reference/eval, slow)
 
   Only one server can run on port 18096 at a time. No server is left running
   unless you start one.
@@ -18,18 +21,20 @@
 .EXAMPLE
   .\nemochonk.ps1
   .\nemochonk.ps1 256k
+  .\nemochonk.ps1 256k-mtp
   .\nemochonk.ps1 status
   .\nemochonk.ps1 stop
   .\nemochonk.ps1 logs 256k
   .\nemochonk.ps1 ask "Reply with exactly: OK"
   .\nemochonk.ps1 ask "Explain this error" -Mode 128k -Variant greedy
+  .\nemochonk.ps1 ask "Use MTP at 256K" -Mode 256k-mtp
 #>
 param(
     [Parameter(Position = 0)]
     [string]$Action = '',
     [Parameter(Position = 1)]
     [string]$Argument = '',
-    [ValidateSet('auto', '256k', '128k', 'q8')]
+    [ValidateSet('auto', '256k', '256k-mtp', '128k', 'q8')]
     [string]$Mode = 'auto',
     [ValidateSet('', 'off', 'low', 'high', 'max', 'greedy')]
     [string]$Variant = '',
@@ -59,8 +64,20 @@ $Profiles = @{
         EngineLog = Join-Path $StrataLocal 'launch\compact-256k.engine.log'
         ServerLog = Join-Path $StrataLocal 'runtime\launch-compact-256k.server.log'
         OpenCode = 'strata-nemochonk/nemochonk-compact-256k'
-        Variants = 'off, low, high, max'
-        Hint = 'Recommended for ordinary OpenCode use (default temp 1.0 gets no MTP drafts anyway).'
+        Variants = 'off, low, high, max, greedy'
+        Hint = 'Recommended for ordinary OpenCode use (MTP off; default temp 1.0 gets no MTP drafts anyway).'
+    }
+    '256k-mtp' = @{
+        Title = 'Strata Compact 256K + DMTP-5 (MTP on, reserve 3.0 GiB, tight VRAM)'
+        Context = '256k'
+        ExpectedModel = 'nemochonk-compact'
+        Strata = $true
+        EngineLog = Join-Path $StrataLocal 'launch\compact-256k.engine.log'
+        ServerLog = Join-Path $StrataLocal 'runtime\launch-compact-256k.server.log'
+        OpenCode = 'strata-nemochonk/nemochonk-compact-256k'
+        Variants = 'off, low, high, max, greedy'
+        DefaultVariant = 'greedy'
+        Hint = 'MTP drafts only on greedy (temp 0); single full 256K sweep passed with only 482 MiB free at peak (tight VRAM).'
     }
     '128k' = @{
         Title = 'Strata Compact 128K + DMTP-5 (MTP on, reserve 3.0 GiB)'
@@ -99,22 +116,25 @@ function Show-Usage {
     Write-Host 'Usage:'
     Write-Host '  .\nemochonk.ps1                    Interactive menu'
     Write-Host '  .\nemochonk.ps1 256k               Start recommended Strata 256K (MTP off)'
+    Write-Host '  .\nemochonk.ps1 256k-mtp           Start Strata 256K + DMTP-5 (MTP on, tight VRAM)'
     Write-Host '  .\nemochonk.ps1 128k               Start Strata 128K + DMTP-5 (MTP on)'
     Write-Host '  .\nemochonk.ps1 q8                 Start llama.cpp UD-Q8_K_XL 32K'
     Write-Host '  .\nemochonk.ps1 stop               Stop the active server'
     Write-Host '  .\nemochonk.ps1 status             Show active server + matching OpenCode model'
-    Write-Host '  .\nemochonk.ps1 logs [256k|128k|q8] Show recent server/engine logs'
+    Write-Host '  .\nemochonk.ps1 logs [256k|256k-mtp|128k|q8] Show recent server/engine logs'
     Write-Host '  .\nemochonk.ps1 ask "prompt"       One-shot OpenCode run (starts 256k if needed)'
     Write-Host ''
     Write-Host 'Options for ask:'
-    Write-Host '  -Mode auto|256k|128k|q8            Profile to use (auto = running server, else 256k)'
+    Write-Host '  -Mode auto|256k|256k-mtp|128k|q8   Profile to use (auto = running server, else 256k)'
     Write-Host '  -Variant off|low|high|max|greedy   OpenCode model variant (q8: low/high/max only)'
     Write-Host '  -Lines 30                          Log tail size for logs'
     Write-Host '  -DryRun                            Print commands without starting anything'
     Write-Host ''
     Write-Host 'Examples:'
     Write-Host '  .\nemochonk.ps1 256k; opencode'
+    Write-Host '  .\nemochonk.ps1 256k-mtp; opencode   (pick 256k + variant greedy)'
     Write-Host '  .\nemochonk.ps1 ask "Reply with exactly: OK"'
+    Write-Host '  .\nemochonk.ps1 ask "Use MTP at 256K" -Mode 256k-mtp'
     Write-Host '  .\nemochonk.ps1 ask "Fix this bug" -Mode 128k -Variant greedy'
     Write-Host '  .\nemochonk.ps1 status'
     Write-Host '  .\nemochonk.ps1 stop'
@@ -191,21 +211,6 @@ function Get-ServerState {
             if ($props.default_generation_settings.n_ctx) { $ctx = [int]$props.default_generation_settings.n_ctx }
         } catch { }
     }
-    $profile = 'unknown'
-    if ($apiModel -eq 'nemochonk-compact') {
-        if ($ctx -and $ctx -ge 200000) { $profile = '256k' }
-        elseif ($ctx -and $ctx -le 200000) { $profile = '128k' }
-    } elseif ($apiModel -eq 'nemochonk-nano-95b-a7b-ud-q8_k_xl') {
-        $profile = 'q8'
-    }
-    $opencode = ''
-    $variants = ''
-    $hint = ''
-    if ($Profiles.ContainsKey($profile)) {
-        $opencode = $Profiles[$profile].OpenCode
-        $variants = $Profiles[$profile].Variants
-        $hint = $Profiles[$profile].Hint
-    }
     $mtp = $null
     $drafting = $null
     $vramExperts = $null
@@ -216,6 +221,24 @@ function Get-ServerState {
             $vramExperts = $met.engine.vram_experts
             if ($met.engine.nemochonk -and $met.engine.nemochonk.drafting) { $drafting = $met.engine.nemochonk.drafting.on }
         } catch { }
+    }
+    $profile = 'unknown'
+    if ($apiModel -eq 'nemochonk-compact') {
+        if ($ctx -and $ctx -ge 200000) {
+            if ($mtp -eq 1) { $profile = '256k-mtp' } else { $profile = '256k' }
+        } elseif ($ctx -and $ctx -le 200000) {
+            $profile = '128k'
+        }
+    } elseif ($apiModel -eq 'nemochonk-nano-95b-a7b-ud-q8_k_xl') {
+        $profile = 'q8'
+    }
+    $opencode = ''
+    $variants = ''
+    $hint = ''
+    if ($Profiles.ContainsKey($profile)) {
+        $opencode = $Profiles[$profile].OpenCode
+        $variants = $Profiles[$profile].Variants
+        $hint = $Profiles[$profile].Hint
     }
     $procName = ''
     if ($proc) { $procName = $proc.Name }
@@ -248,7 +271,7 @@ function Show-Status {
         } elseif (Test-Path (Join-Path $RepoRoot "logs\$LlamaLabel.pid")) {
             Write-Host 'A llama.cpp PID file exists; run .\nemochonk.ps1 stop if it is stale.' -ForegroundColor Yellow
         }
-        Write-Host 'Start      : .\nemochonk.ps1 256k   (recommended)  |  .\nemochonk.ps1 128k  |  .\nemochonk.ps1 q8'
+        Write-Host 'Start      : .\nemochonk.ps1 256k   (recommended)  |  .\nemochonk.ps1 256k-mtp  |  .\nemochonk.ps1 128k  |  .\nemochonk.ps1 q8'
         return
     }
     Write-Host ("Port $Port : listening (pid {0}, {1})" -f $state.Pid, $state.ProcessName)
@@ -260,6 +283,9 @@ function Show-Status {
         Write-Host ("OpenCode   : {0}" -f $state.OpenCode) -ForegroundColor Green
         Write-Host ("Variants   : {0}" -f $state.Variants)
         Write-Host ("Hint       : {0}" -f $state.Hint)
+        if ($state.Profile -eq '256k-mtp') {
+            Write-Host 'Warning    : tight VRAM profile (measured min free 482 MiB at 240K prompt).' -ForegroundColor Yellow
+        }
         if ($state.ApiModel -eq 'nemochonk-compact') {
             Write-Host ("MTP metrics: mtp={0}, drafting={1}, vram_experts={2}" -f $state.Mtp, $state.Drafting, $state.VramExperts)
         }
@@ -267,7 +293,7 @@ function Show-Status {
         Write-Host 'Use in OpenCode:'
         Write-Host ("  opencode                         (then pick {0})" -f $state.OpenCode)
         Write-Host ("  opencode run --standalone --auto -m '{0}' `"Reply with exactly: OK`"" -f $state.OpenCode)
-        if ($state.Profile -eq '128k') {
+        if (@('128k', '256k-mtp') -contains $state.Profile) {
             Write-Host ("  MTP drafts only: -m '{0}#greedy' `"<prompt>`"" -f $state.OpenCode)
         }
         Write-Host 'Stop: .\nemochonk.ps1 stop'
@@ -454,7 +480,11 @@ function Start-Strata {
         Write-Host "  `$env:STRATA_DATA_DIR = '$StrataHome'"
         Write-Host "  `"$StrataCmd`" $($argsList -join ' ')"
         Write-Host "  OpenCode model: $($cfg.OpenCode)"
+        if ($cfg.DefaultVariant) { Write-Host "  MTP drafts only: $($cfg.OpenCode)#$($cfg.DefaultVariant)" }
         return $true
+    }
+    if ($Profile -eq '256k-mtp') {
+        Write-Host 'WARNING: 256K MTP-on reserve 3.0 is a tight-VRAM profile (measured min free 482 MiB at 240K prompt).' -ForegroundColor Yellow
     }
     $engineLog = $cfg.EngineLog
     $before = 0
@@ -506,7 +536,7 @@ function Start-Strata {
         } catch { }
         return $false
     }
-    if ($Profile -eq '128k') {
+    if (@('128k', '256k-mtp') -contains $Profile) {
         $hasDmtp = @($section | Where-Object { $_ -match 'DMTP-5 loaded' }).Count -gt 0
         if (-not $hasDmtp) { Write-Host 'Warning: DMTP-5 loaded line was not found in the engine log.' -ForegroundColor Yellow }
     }
@@ -562,12 +592,12 @@ function Show-Logs {
     param([string]$Profile)
     if (-not $Profile) {
         $state = Get-ServerState
-        if ($state -and @('256k', '128k', 'q8') -contains $state.Profile) { $Profile = $state.Profile }
+        if ($state -and @('256k', '256k-mtp', '128k', 'q8') -contains $state.Profile) { $Profile = $state.Profile }
         else { $Profile = '256k' }
     }
     $Profile = $Profile.ToLowerInvariant()
     if (-not $Profiles.ContainsKey($Profile)) {
-        Write-Host "Unknown profile '$Profile' (use 256k, 128k or q8)." -ForegroundColor Red
+        Write-Host "Unknown profile '$Profile' (use 256k, 256k-mtp, 128k or q8)." -ForegroundColor Red
         return
     }
     $cfg = $Profiles[$Profile]
@@ -593,13 +623,13 @@ function Show-Logs {
 function Invoke-Ask {
     param([string]$Prompt, [string]$RequestedMode, [string]$VariantName)
     if (-not $Prompt) {
-        Write-Host 'Usage: .\nemochonk.ps1 ask "your prompt" [-Mode 256k|128k|q8] [-Variant off|low|high|max|greedy]' -ForegroundColor Yellow
+        Write-Host 'Usage: .\nemochonk.ps1 ask "your prompt" [-Mode 256k|256k-mtp|128k|q8] [-Variant off|low|high|max|greedy]' -ForegroundColor Yellow
         return $false
     }
     $state = Get-ServerState
     $profile = $null
     if ($state) {
-        if (@('256k', '128k', 'q8') -notcontains $state.Profile) {
+        if (@('256k', '256k-mtp', '128k', 'q8') -notcontains $state.Profile) {
             Write-Host "A server is listening, but model/context could not be matched (model=$($state.ApiModel), context=$($state.Context)). Run .\nemochonk.ps1 status." -ForegroundColor Red
             return $false
         }
@@ -612,8 +642,10 @@ function Invoke-Ask {
         if ($RequestedMode -eq 'auto') { $profile = '256k' } else { $profile = $RequestedMode }
         if ($DryRun) {
             $cfg = $Profiles[$profile]
+            $effVariant = $VariantName
+            if (-not $effVariant -and $cfg.DefaultVariant) { $effVariant = $cfg.DefaultVariant }
             $suffix = ''
-            if ($VariantName) { $suffix = "#$VariantName" }
+            if ($effVariant) { $suffix = "#$effVariant" }
             Write-Host 'DRY RUN - no server started.'
             Write-Host ("  would start profile {0}, then: opencode run --standalone --auto -m '{1}{2}' `"<prompt>`"" -f $profile, $cfg.OpenCode, $suffix)
             return $true
@@ -624,14 +656,12 @@ function Invoke-Ask {
         if (-not $started) { return $false }
     }
     $cfg = $Profiles[$profile]
-    if ($VariantName) {
-        if ($profile -eq '256k') { $allowed = @('off', 'low', 'high', 'max') }
-        elseif ($profile -eq '128k') { $allowed = @('off', 'low', 'high', 'max', 'greedy') }
-        else { $allowed = @('low', 'high', 'max') }
-        if ($allowed -notcontains $VariantName) {
-            Write-Host "Variant '$VariantName' is not supported for profile $profile (allowed: $($allowed -join ', '))." -ForegroundColor Red
-            return $false
-        }
+    if (-not $VariantName -and $cfg.DefaultVariant) { $VariantName = $cfg.DefaultVariant }
+    if ($profile -eq 'q8') { $allowed = @('low', 'high', 'max') }
+    else { $allowed = @('off', 'low', 'high', 'max', 'greedy') }
+    if ($VariantName -and ($allowed -notcontains $VariantName)) {
+        Write-Host "Variant '$VariantName' is not supported for profile $profile (allowed: $($allowed -join ', '))." -ForegroundColor Red
+        return $false
     }
     $modelRef = $cfg.OpenCode
     if ($VariantName) { $modelRef = "$modelRef#$VariantName" }
@@ -662,26 +692,28 @@ function Show-Menu {
     Write-Host ''
     Write-Host 'NemoChonk Nano 95B-A7B - OpenCode one-file launcher' -ForegroundColor Cyan
     Write-Host '  1) Start 256K Strata (recommended, MTP off)'
-    Write-Host '  2) Start 128K Strata + DMTP-5 (MTP on; #greedy for drafts)'
-    Write-Host '  3) Start llama.cpp Q8 32K (reference/eval, slow)'
-    Write-Host '  4) Status'
-    Write-Host '  5) Stop active server'
-    Write-Host '  6) Ask one-shot via OpenCode'
-    Write-Host '  7) Show logs'
+    Write-Host '  2) Start 256K Strata + DMTP-5 (MTP on, tight VRAM; #greedy for drafts)'
+    Write-Host '  3) Start 128K Strata + DMTP-5 (MTP on; #greedy for drafts)'
+    Write-Host '  4) Start llama.cpp Q8 32K (reference/eval, slow)'
+    Write-Host '  5) Status'
+    Write-Host '  6) Stop active server'
+    Write-Host '  7) Ask one-shot via OpenCode'
+    Write-Host '  8) Show logs'
     Write-Host '  0) Exit'
-    $choice = Read-Host 'Choose 0-7 [1]'
+    $choice = Read-Host 'Choose 0-8 [1]'
     if ([string]::IsNullOrWhiteSpace($choice)) { $choice = '1' }
     switch ($choice.Trim()) {
         '1' { $ok = Start-Strata -Profile '256k' }
-        '2' { $ok = Start-Strata -Profile '128k' }
-        '3' { $ok = Start-Q8 }
-        '4' { Show-Status; $ok = $true }
-        '5' { $ok = Stop-Active }
-        '6' {
+        '2' { $ok = Start-Strata -Profile '256k-mtp' }
+        '3' { $ok = Start-Strata -Profile '128k' }
+        '4' { $ok = Start-Q8 }
+        '5' { Show-Status; $ok = $true }
+        '6' { $ok = Stop-Active }
+        '7' {
             $p = Read-Host 'Prompt'
             if ($p) { $ok = Invoke-Ask -Prompt $p -RequestedMode 'auto' -VariantName '' } else { $ok = $false }
         }
-        '7' { Show-Logs -Profile ''; $ok = $true }
+        '8' { Show-Logs -Profile ''; $ok = $true }
         default { Write-Host 'Bye.'; $ok = $true }
     }
     if (-not $ok) { exit 1 }
@@ -695,13 +727,14 @@ switch ($act) {
     '-h' { Show-Usage; exit 0 }
     '--help' { Show-Usage; exit 0 }
     '256k' { $ok = Start-Strata -Profile '256k' }
+    '256k-mtp' { $ok = Start-Strata -Profile '256k-mtp' }
     '128k' { $ok = Start-Strata -Profile '128k' }
     'q8' { $ok = Start-Q8 }
     'start' {
         $p = '256k'
         if ($Argument) { $p = $Argument.ToLowerInvariant() }
-        if (@('256k', '128k', 'q8') -notcontains $p) {
-            Write-Host "Use: .\nemochonk.ps1 start 256k|128k|q8" -ForegroundColor Red
+        if (@('256k', '256k-mtp', '128k', 'q8') -notcontains $p) {
+            Write-Host "Use: .\nemochonk.ps1 start 256k|256k-mtp|128k|q8" -ForegroundColor Red
             exit 2
         }
         if ($p -eq 'q8') { $ok = Start-Q8 } else { $ok = Start-Strata -Profile $p }

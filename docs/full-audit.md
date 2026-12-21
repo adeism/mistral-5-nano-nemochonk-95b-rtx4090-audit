@@ -735,10 +735,23 @@ Full detail and raw evidence index:
   `OK` (151.5 s; prompt eval 154.72 tok/s, decode 24.33 tok/s) and `#max`
   `OK` (139.8 s; 159.11 tok/s prefill, 23.77 tok/s decode) on 19,254-token
   OpenCode prompts. `#greedy` (temp 0, effort low) is the only OpenCode
-  variant that exercised DMTP-5; the 256K MTP-off entry is recommended for
-  ordinary default-sampling OpenCode use. The later 256K MTP-on reserve-3.0
-  test was a direct Strata sweep, not an OpenCode entry; no 256K `greedy`
-  variant or launcher profile is configured for it.
+  variant that exercised DMTP-5; the 256K MTP-off entry remains recommended
+  for ordinary default-sampling OpenCode use. The later 256K MTP-on
+  reserve-3.0 test is now wired: launcher profile `256k-mtp` and a `greedy`
+  variant on OpenCode `strata-nemochonk/nemochonk-compact-256k` (user
+  accepted the 482 MiB free-VRAM risk). Live check (engine start 11:01:49):
+  `.\nemochonk.ps1 ask "Reply with exactly: OK" -Mode 256k-mtp` auto-started
+  the server; status detected `Profile: 256k-mtp`, `mtp=1`, `drafting=True`;
+  OpenCode used `nemochonk-compact-256k#greedy`, printed `OK`, exit 0, 74.3 s
+  total (engine load 41.4 s); metrics 3 requests, 23,668 prompt / 126 output,
+  drafts **28 offered / 18 accepted (64.3%)**; greedy request 23,199 prompt
+  / 36 output, decode 104.7 tok/s, 7.2 s, 28/18 drafts; engine `MTP_STATS
+  used=11 accepted=18 drafted=28 cycles=17 emitted=35`; stopped via
+  `nemochonk.ps1 stop`. Backup:
+  `opencode.jsonc.bak-before-nemochonk-256k-mtp-20261221`; evidence:
+  `opencode-smoke/opencode-256k-mtp-validation.txt`,
+  `metrics-strata-256k-mtp-after-opencode-greedy.json`,
+  `engine-compact-256k-mtp-opencode-greedy.txt`.
 - **End state (09:56:30 +07:00):** all servers stopped; ports 18096-18099
   free; no engine/llama-server processes; idle VRAM 1,235 used / 22,904 free
   MiB; RAM 35.3 GiB used / 92.4 GiB free
@@ -750,6 +763,11 @@ Full detail and raw evidence index:
   no engine/llama processes; idle VRAM 1,239 used / 22,900 free MiB; RAM
   32.2 GiB used / 95.5 GiB free; commit 45.96/185.44 GiB
   (`strata-0.2.36/machine-state-20261221-256k-mtp-end.txt`).
+- **256k-mtp OpenCode smoke end state (11:03:43 +07:00):** stopped via
+  `nemochonk.ps1 stop`; ports 18096-18099 free; no engine/llama processes;
+  idle VRAM 1,388 used / 22,751 free MiB; RAM 33.5 GiB used / 94.2 GiB free;
+  commit 46.61/185.44 GiB
+  (`opencode-smoke/machine-state-20261221-256k-mtp-opencode-end.txt`).
 
 ## 12. Limitations and untested items
 
@@ -933,6 +951,7 @@ files were never modified; new runs add timestamped files.
 | `../strata-0.2.36/strata-version.txt`, `strata-engines.txt`, `strata-doctor.txt`, `update-check-v0.2.36.json` | Strata 0.2.36 version/engine/doctor/update evidence |
 | `../strata-0.2.36/mtp-eval/`, `mtp-sweep-128k/`, `launch-compact-128k-mtp*.json`, `choices-compact-128k-mtp*.json`, `models-strata-128k-mtp*.json`, `metrics-strata-128k-mtp-*.json`, `engine-compact-128k-mtp-*.txt`, `server-compact-128k-mtp-*.txt`, `launch-compact-256k-mtp-reserve4.json`, `engine-compact-256k-mtp-*.txt` | DMTP-5 follow-up eval/128K sweep, OpenCode 128K MTP-on smoke (clean and crash/restart) and 256K MTP-off smoke/caveat artifacts |
 | `../strata-0.2.36/mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` + `.md`, `launch/choices-compact-256k-mtp-reserve3-full.json`, `models-strata-256k-mtp-reserve3-full.json`, `metrics-strata-256k-mtp-reserve3-{before,after}-sweep.json`, `engine/server-compact-256k-mtp-reserve3-full.txt`, `machine-state-20261221-256k-mtp-end.txt` | 256K MTP-on reserve-3.0 full sweep (single run, 3-depth pass, 240,845 prompt, 482 MiB min free) and end state |
+| `../strata-0.2.36/engine/server-compact-256k-mtp-opencode-greedy.txt`, `metrics-strata-256k-mtp-after-opencode-greedy.json`, `models-strata-256k-mtp-opencode-greedy.json`, `../opencode-smoke/opencode-256k-mtp-validation.txt`, `../opencode-smoke/machine-state-20261221-256k-mtp-opencode-end.txt` | `256k-mtp` launcher + OpenCode 256K `#greedy` live smoke (OK, exit 0, 28/18 drafts) and end state |
 | `../opencode-smoke/llamacpp-q8kxl-32k-launch.json`, `llamacpp-q8kxl-32k-stderr.txt`, `opencode-validation.txt`, `machine-state-20261221-opencode-end.txt` | llama.cpp Q8 OpenCode smoke launch/server log, OpenCode config validation and final machine state |
 | `../cross-engine-eval-...` sibling paths | See repository map in [README.md](../README.md) |
 

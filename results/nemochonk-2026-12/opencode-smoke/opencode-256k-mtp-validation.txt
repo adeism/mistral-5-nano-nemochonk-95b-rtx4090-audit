@@ -1,0 +1,15 @@
+timestamp=2026-12-21T11:03:43.0680405+07:00
+opencode_config_backup=C:\Users\MSI\.config\opencode\opencode.jsonc.bak-before-nemochonk-256k-mtp-20261221
+opencode debug config exit=0
+opencode models: llamacpp-nemochonk/nemochonk-q8kxl-32k, strata-nemochonk/nemochonk-compact-128k, strata-nemochonk/nemochonk-compact-256k
+opencode reload: Configuration reloaded exit=0
+256k variants effective: off, low, high, max, greedy (greedy body: reasoning_effort low, temperature 0)
+launcher smoke: .\nemochonk.ps1 ask "Reply with exactly: OK" -Mode 256k-mtp
+result: auto-started profile 256k-mtp; status Profile=256k-mtp, API model=nemochonk-compact context=262144, mtp=1, drafting=True
+opencode model used: strata-nemochonk/nemochonk-compact-256k#greedy; printed OK, exit=0, elapsed=74.3 s (engine load 41.4 s)
+vram_at_ready_mib=21369 used / 2770 free
+vram_after_ask_mib=21575 used / 2564 free
+metrics_after_ask: requests=3 prompt_tokens=23668 reused=0 output_tokens=126 drafts_offered=28 drafts_accepted=18 acceptance_total=0.643
+greedy_request: prompt_tokens=23199 output_tokens=36 decode_tok_s=104.7 duration_s=7.2 drafts_offered=28 drafts_accepted=18 engine_generated=36
+engine_log: MTP_STATS used=11 accepted=18 drafted=28 cycles=17 emitted=35
+stopped: .\nemochonk.ps1 stop exit=0

@@ -367,8 +367,24 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   128/76; metrics 441/249 drafts accepted (56.5%); VRAM peak **23,657 / min
   free 482 MiB** (tight), 3-depth all pass, no engine restart, duration
   96.08 s. Default OpenCode 256K remains MTP off + reserve 4.0; the reserve-3
-  MTP-on run is an experimental greedy option, not wired into `nemochonk.ps1`
-  or a 256K `greedy` variant yet. Evidence:
+  MTP-on run is now wired as launcher profile **`256k-mtp`** and OpenCode
+  256K gained a **`greedy`** variant (user accepted the 482 MiB margin risk).
+  **Live 256k-mtp + `#greedy` smoke (engine start 11:01:49):**
+  `.\nemochonk.ps1 ask "Reply with exactly: OK" -Mode 256k-mtp` auto-started
+  the server, status showed `Profile: 256k-mtp`, `mtp=1`, `drafting=True`;
+  OpenCode `strata-nemochonk/nemochonk-compact-256k#greedy` printed `OK`,
+  exit 0, elapsed 74.3 s (engine load 41.4 s); engine `MTP_STATS used=11
+  accepted=18 drafted=28 cycles=17 emitted=35`; metrics 3 requests, 23,668
+  prompt / 126 output, `drafts_offered=28`, `accepted=18` (64.3%); greedy
+  request 23,199 prompt / 36 output, decode 104.7 tok/s, duration 7.2 s,
+  drafts 28/18; VRAM at ready 21,369 / 2,770 MiB, after ask 21,575 / 2,564
+  MiB; stopped via `nemochonk.ps1 stop`. New evidence:
+  `opencode-smoke/opencode-256k-mtp-validation.txt`,
+  `opencode-smoke/machine-state-20261221-256k-mtp-opencode-end.txt`,
+  `metrics-strata-256k-mtp-after-opencode-greedy.json`,
+  `models-strata-256k-mtp-opencode-greedy.json`,
+  `engine-compact-256k-mtp-opencode-greedy.txt`,
+  `server-compact-256k-mtp-opencode-greedy.txt`. Earlier sweep evidence:
   `mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` + `.md`,
   `engine-compact-256k-mtp-reserve3-full.txt`,
   `server-compact-256k-mtp-reserve3-full.txt`,
@@ -390,7 +406,8 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
 - **OpenCode config:** `C:\Users\MSI\.config\opencode\opencode.jsonc`;
   backups: `.bak-before-nemochonk-20261221-092619`,
   `.bak-before-nemochonk-greedy-20261221`,
-  `.bak-before-nemochonk-labels-20261221`. Default model unchanged
+  `.bak-before-nemochonk-labels-20261221`,
+  `.bak-before-nemochonk-256k-mtp-20261221`. Default model unchanged
   (`opencode-go/deepseek-v4.1-flash`), existing providers untouched. All new
   providers use `http://127.0.0.1:18096/v1`, `apiKey: local`; only one server
   at a time and the API model ID must match:
@@ -398,7 +415,7 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   | OpenCode model | API model ID | Required server | Context / output | Variants |
   |---|---|---|---|---|
   | `strata-nemochonk/nemochonk-compact-128k` | `nemochonk-compact` | 128K MTP on, reserve 3.0 | 131,072 / 32,768 | `off`, `low`, `high`, `max`, `greedy` (`greedy` = effort low + `temperature: 0`; only it drafts in OpenCode; default temp 1.0 gets 0 drafts) |
-  | `strata-nemochonk/nemochonk-compact-256k` | `nemochonk-compact` | 256K MTP off, reserve 4.0 (experimental 256K MTP on + reserve 3.0 full sweep passed with 482 MiB free min; not wired as a separate profile) | 262,144 / 32,768 | `off`, `low`, `high`, `max`; **recommended for ordinary OpenCode default sampling**; no `greedy` variant configured on this model |
+  | `strata-nemochonk/nemochonk-compact-256k` | `nemochonk-compact` | 256K MTP off, reserve 4.0 (recommended default); or 256K MTP on, reserve 3.0 via launcher profile `256k-mtp` (tight 482 MiB free min, accepted risk) | 262,144 / 32,768 | `off`, `low`, `high`, `max`, `greedy` (`greedy` = effort low + temp 0; drafts only on `256k-mtp` server); **recommended for ordinary OpenCode default sampling** |
   | `llamacpp-nemochonk/nemochonk-q8kxl-32k` | `nemochonk-nano-95b-a7b-ud-q8_k_xl` | `.\scripts\start_nemochonk.ps1 -Label <label> -Run` (32K default; stop with `stop_nemochonk.ps1 -Label <label>`) | 32,768 / 16,384 | `low`, `high`, `max` via nested `chat_template_kwargs.reasoning_effort`; Q8 reference/eval only |
 - **OpenCode validation:** `opencode debug config` exit 0; `opencode models`
   lists all three; `opencode reload` -> `Configuration reloaded`. Smoke:
@@ -408,6 +425,18 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
     `#greedy` `OK` 11.9 s; greedy latest 19,266 prompt / 18 completion,
     68.5 tok/s, **10 drafted / 6 accepted** (`MTP_STATS used=5 accepted=6
     drafted=10 cycles=11 emitted=17`); non-greedy 0 drafts.
+  - Strata 256K MTP-on via `256k-mtp` profile: engine start 11:01:49, READY
+    20.06 GiB + DMTP-5 (POOL 5,184, 36%, pinned RAM 30.48 GiB);
+    `.\nemochonk.ps1 ask "Reply with exactly: OK" -Mode 256k-mtp` auto-started
+    it and used `strata-nemochonk/nemochonk-compact-256k#greedy`; printed `OK`,
+    exit 0, 74.3 s total (load 41.4 s); metrics requests 3 / prompt 23,668 /
+    output 126 / drafts 28 offered, 18 accepted (64.3%); greedy request
+    23,199 prompt / 36 output, decode 104.7 tok/s, 7.2 s, 28/18 drafts; engine
+    `MTP_STATS used=11 accepted=18 drafted=28 cycles=17 emitted=35`; stopped
+    with `nemochonk.ps1 stop`. Validation backup:
+    `opencode.jsonc.bak-before-nemochonk-256k-mtp-20261221`; effective 256K
+    variants `off/low/high/max/greedy`; evidence:
+    `opencode-smoke/opencode-256k-mtp-validation.txt`.
   - llama.cpp Q8 32K: helper `start_nemochonk.ps1 -Label nemochonk-q8kxl-smoke -Run`
     ready 42.7 s, VRAM 15,045 / 9,094 MiB; default `OK` 151.5 s (prompt eval
     154.72 tok/s, decode 24.33 tok/s) and `#max` `OK` 139.8 s (159.11 tok/s
@@ -435,6 +464,11 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   Ports 18096-18099 free; no engine/llama processes; idle VRAM 1,239 used /
   22,900 free MiB; RAM 32.2 GiB used / 95.5 GiB free; commit 45.96/185.44 GiB
   (`results/nemochonk-2026-12/strata-0.2.36/machine-state-20261221-256k-mtp-end.txt`).
+- **256k-mtp OpenCode smoke end state (11:03:43 +07:00):** server stopped via
+  `nemochonk.ps1 stop`; ports 18096-18099 free; no engine/llama processes;
+  idle VRAM 1,388 used / 22,751 free MiB; RAM 33.5 GiB used / 94.2 GiB free;
+  commit 46.61/185.44 GiB
+  (`results/nemochonk-2026-12/opencode-smoke/machine-state-20261221-256k-mtp-opencode-end.txt`).
 
 ## Context standard for all testing (updated 2026-12-19)
 
@@ -514,29 +548,38 @@ reporting rule:
   .\nemochonk.ps1 stop
   ```
   No arguments opens an interactive menu. Direct options:
-  `.\nemochonk.ps1 256k`, `.\nemochonk.ps1 128k` (Strata 128K + DMTP-5 MTP on,
-  reserve 3.0), `.\nemochonk.ps1 q8` (llama.cpp UD-Q8_K_XL 32K),
+  `.\nemochonk.ps1 256k`, `.\nemochonk.ps1 256k-mtp` (Strata 256K + DMTP-5
+  MTP on, reserve 3.0; tight 482 MiB free min; user accepted risk),
+  `.\nemochonk.ps1 128k` (Strata 128K + DMTP-5 MTP on, reserve 3.0),
+  `.\nemochonk.ps1 q8` (llama.cpp UD-Q8_K_XL 32K),
   `.\nemochonk.ps1 status`, `.\nemochonk.ps1 stop`,
-  `.\nemochonk.ps1 logs [256k|128k|q8] [-Lines 30]`,
-  `.\nemochonk.ps1 ask "prompt" [-Mode auto|256k|128k|q8] [-Variant off|low|high|max|greedy]`.
+  `.\nemochonk.ps1 logs [256k|256k-mtp|128k|q8] [-Lines 30]`,
+  `.\nemochonk.ps1 ask "prompt" [-Mode auto|256k|256k-mtp|128k|q8] [-Variant off|low|high|max|greedy]`.
   Add `-DryRun` to print commands without starting anything.
 - **`ask` behavior:** uses the running server/model (refuses a profile mismatch),
   or starts `256k` when none is running; calls
   `opencode run --standalone --auto -m <model>[#variant] "<prompt>"`
   (`STRATA_API_KEY=local` set temporarily); leaves the server running and
-  prints the stop command. `#greedy` is only valid for `128k` and is the
-  variant that actually triggers DMTP-5 drafts; `q8` accepts `low/high/max`.
+  prints the stop command. `256k-mtp` defaults to the `greedy` variant
+  (`temperature: 0`) so DMTP-5 drafts occur; `256k`, `256k-mtp` and `128k`
+  accept `off/low/high/max/greedy`; `q8` accepts `low/high/max`. Status
+  detection distinguishes `256k` vs `256k-mtp` from `/metrics` `engine.mtp`
+  (`0` vs `1`).
 - **Safety/behavior:** refuses a busy or mismatched profile; waits for Strata
   `READY` + `/v1/models`; rejects an engine that logged pinned-RAM
   pageable/PACK fallback (`pinned RAM 0.00 GiB`) and stops it; stop waits for
   processes/port to clear and sleeps 5 s after stopping Strata; prints matching
   OpenCode model, variants, MTP metrics (Strata), VRAM and example commands.
 - **Smoke-tested 2026-12-21:** `256k` start/status/ask/stop (OpenCode `OK`,
-  exit 0), `128k` start/ask `#greedy`/stop (`OK`, exit 0; the status/metrics
-  check confirmed MTP drafts occurred), `q8` start/status/logs/stop, idle
-  `status`/`stop`, menu and `-DryRun`. All servers stopped afterwards (port
-  18096 free). Fixed a `$Pid` parameter collision and NativeCommandError
-  handling during testing.
+  exit 0), `256k-mtp` auto-start via `ask -Mode 256k-mtp` -> OpenCode
+  `nemochonk-compact-256k#greedy` `OK`, exit 0, drafts 28/18 (`MTP_STATS
+  used=11 accepted=18 drafted=28 cycles=17 emitted=35`), status detected
+  `Profile: 256k-mtp`, then stop; `128k` start/ask `#greedy`/stop (`OK`,
+  exit 0), `q8` start/status/logs/stop, idle `status`/`stop`, menu and
+  `-DryRun`. All servers stopped afterwards (port 18096 free). The
+  `256k-mtp` auto-start warning showed the accepted 482 MiB margin risk;
+  a 128K server that had been started externally at 10:24 was stopped first
+  for the 10:43 256K sweep test (logged in the report).
 
 ## Local server start/stop (llama.cpp b13559 / port 18096)
 

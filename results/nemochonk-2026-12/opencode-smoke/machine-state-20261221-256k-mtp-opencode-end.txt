@@ -1,0 +1,9 @@
+timestamp=2026-12-21T11:03:43.0680405+07:00
+after=256K MTP-on reserve-3.0 OpenCode #greedy smoke; server stopped via .\nemochonk.ps1 stop
+ports=18096 free, 18097 free, 18098 free, 18099 free
+strata_procs=0
+idle_vram_used_mib=1388
+idle_vram_free_mib=22751
+ram_used_gib=33.5
+ram_free_gib=94.2
+commit=46.61 / 185.44 GiB
