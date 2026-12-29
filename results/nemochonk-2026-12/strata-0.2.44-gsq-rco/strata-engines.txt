@@ -4,10 +4,10 @@ Qwen and other models
 
 NemoChonk-Nano-95B-A7B
   0.1.96         718 MB  cuda-cuda13   in use, newest
-  0.1.88         682 MB  cuda-cuda13   
+  0.1.88         682 MB  cuda-cuda13
 
 Qwen4-35B-A3B
   0.1.94         861 MB  cuda-cuda13   in use, newest
-  0.1.89         861 MB  cuda-cuda13   
+  0.1.89         861 MB  cuda-cuda13
 
 `strata components use <version>` switches, `strata components remove <version>` deletes. Nothing was changed.
