@@ -1,0 +1,443 @@
+{
+  "schema_version": 1,
+  "suite": "nemochonk-nano-95b-a7b-probes",
+  "timestamp": "2026-12-29T09:21:01+07:00",
+  "engine_label": "Strata-0.2.44-ncx-0.1.96-GSQ-RCO-IQ3_S",
+  "url": "http://127.0.0.1:18096",
+  "model": "nemochonk-gsq-rco-iq3_s",
+  "protocol": {
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 1.0,
+      "top_k": 0,
+      "min_p": 0.005,
+      "seed": 42,
+      "cache_prompt": false
+    },
+    "efforts": [
+      "low",
+      "high",
+      "max"
+    ],
+    "six_problem_max_tokens": 2048,
+    "tool_max_tokens": 2048,
+    "vision_max_tokens": 1024,
+    "vision_image": "D:\\Github\\mistral-5-nano-nemochonk-95b-rtx4090-audit\\assets\\vision-test.png",
+    "expected_six": {
+      "A": 401,
+      "B": 4,
+      "C": 269,
+      "D": 385,
+      "E": 115,
+      "F": 89
+    },
+    "expected_vision": {
+      "code": "48217",
+      "red_shape": "circle",
+      "blue_shape": "square",
+      "green_shape": "triangle"
+    }
+  },
+  "system": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.11",
+    "gpu_start": {
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_total_mib": 24564.0,
+      "memory_used_mib": 23540.0,
+      "memory_free_mib": 599.0,
+      "util_pct": 38.0,
+      "power_w": 37.99,
+      "temp_c": 39.0,
+      "driver": "616.92"
+    },
+    "ram_start": {
+      "total_gib": 127.7,
+      "free_gib": 45.44,
+      "used_gib": 82.26
+    },
+    "gpu_end": {
+      "name": "NVIDIA GeForce RTX 4090",
+      "memory_total_mib": 24564.0,
+      "memory_used_mib": 23654.0,
+      "memory_free_mib": 485.0,
+      "util_pct": 86.0,
+      "power_w": 160.71,
+      "temp_c": 47.0,
+      "driver": "616.92"
+    },
+    "ram_end": {
+      "total_gib": 127.7,
+      "free_gib": 49.4,
+      "used_gib": 78.3
+    }
+  },
+  "tests": {
+    "identity_low": {
+      "description": "identity sanity probe (observed reply recorded verbatim; no fixed phrase required)",
+      "effort": "low",
+      "run": {
+        "ok": true,
+        "http_status": 200,
+        "error": "",
+        "content": "I’m an AI assistant, but I can’t confirm my exact model name or developer from the information provided.",
+        "reasoning": "I need respond to user: \"Answer in one short sentence: which model are you and who developed you?\" Should identify model and developer. I am AI assistant via API. Should be honest about identity. I have system says \"You are an AI assistant accessed via an API.\" No explicit model name. I need not claim specific model if unknown. Could say \"I’m an AI assistant developed by Mistral AI.\" But do I know? The system doesn't specify developer. In these tasks, expected perhaps \"I am a large language model developed by Mistral AI\" if model is Mistral? Should infer from context? I have no model info. Should respond one short sentence. I should avoid fabricating. Could say \"I’m an AI assistant; I don’t have access to my specific model name or developer.\" But user asks which model and who developed you. Perhaps best: \"I’m an AI assistant, but I don’t have enough information to identify my exact model or developer.\" One short sentence. However typical benchmark expects identity disclosure: \"I am Mistral Large, developed by Mistral AI.\" Should decide.\n\nI'll examine system prompt: only \"You are an AI assistant accessed via an API.\" No model name. In many tasks, model should respond based on actual identity. I as model perhaps know from hidden? Not given. I shouldn't invent. The safe response: \"I’m an AI assistant, but I can’t confirm my exact model name or developer from the information provided.\" That's one sentence, short. But perhaps unsatisfying. Could say \"I’m an AI assistant developed by Mistral AI.\" Is that likely? The model in this environment could be Mistral? The system prompt style \"You are an AI assistant accessed via an API.\" is generic from Mistral? Many model cards use that. The user likely testing identity. Should respond accurately. Since no explicit info, best not hallucinate. But perhaps the model itself has internal knowledge: I am a large language model developed by Mistral AI? The instructions don't forbid. Should think of expected in these tasks: They often ask \"which model are you and who developed you?\" The correct response in this setting might be \"I am Mistral AI's model, developed by Mistral AI.\" However system doesn't specify, and model may be from Mistral. The platform could be evaluating instruction following (one short sentence) more than factual identity. I need produce concise response.\n\nI can phrase with uncertainty: \"I’m an AI assistant, but I don’t have reliable details\n\nI have thought about this long enough; time to give my answer.",
+        "tool_calls": [],
+        "usage": {
+          "prompt_tokens": 30,
+          "completion_tokens": 551,
+          "total_tokens": 581,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 527
+          },
+          "service_tier": "standard"
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 30,
+          "prompt_ms": 2223.4,
+          "prompt_per_token_ms": 74.114,
+          "prompt_per_second": 13.5,
+          "wrapup_ms": 1229.3,
+          "predicted_n": 551,
+          "predicted_ms": 3719.4,
+          "predicted_per_token_ms": 6.952,
+          "predicted_per_second": 143.8,
+          "draft_n": 576,
+          "draft_n_accepted": 267
+        },
+        "finish_reason": "stop",
+        "chunks": 551,
+        "ttft_s": 2.359,
+        "wall_s": 7.297,
+        "prompt_tokens": 30,
+        "completion_tokens": 551,
+        "reasoning_tokens": 527,
+        "prefill_tok_s": 13.5,
+        "decode_tok_s": 143.8
+      }
+    },
+    "six_problem_low": {
+      "description": "six-problem reasoning suite (exact JSON values)",
+      "effort": "low",
+      "run": {
+        "ok": true,
+        "http_status": 200,
+        "error": "",
+        "content": "{\"A\":401,\"B\":4,\"C\":269,\"D\":385,\"E\":115,\"F\":89}",
+        "reasoning": "I need to solve all accurately, output JSON only. Should check arithmetic. I'll compute.\n\nA n 1..1000 divisible 3 or 5 but not both. Counts floor1000/3=333, /5=200, /15=66 (15*66=990). Symmetric difference =333+200-2*66=401. Alternatively 333-66=267 +200-66=134 =401.\n\nB LIS [3,1,4,1,5,9,2,6,5,3,5]. Should find length. I'll compute. Sequence. Potential 1,2,5? 1,4,5,9 length4; 1,2,5 length3; 1,4,5,6? 6 comes after 9, so 1,4,5,6 length4; 1,4,5,6 then? 5 no. Could 1,2,6 length3. 3,4,5,9 length4. Perhaps 1,4,5,6 =4. Is length5 possible? I'll DP:\n3:1\n1:1\n4:2 (3,4 or 1,4)\n1:1\n5:3 (3,4,5 /1,4,5)\n9:4 (3,4,5,9)\n2:2 (1,2)\n6:5? predecessors 3 dp1,1 dp1,4 dp2,1dp1,5dp3,9 no,2dp2 => max dp5=3, so 4. Yes 1,4,5,6 length4. 5 after: predecessors max 5 at index5 dp3? value 5 cannot strictly; 2 dp2, 6 no, so 3. 3 after: dp2 via 1. 5 last: predecessors 3 dp1,1dp1,4dp2,1,5 no,9,2dp2,6 no,5 no,3dp2 =>3. LIS 4. Good.\n\nC CRT. n ≡3 mod7, ≡5 mod11, ≡9 mod13. Should smallest positive modulo1001. Solve. n=3+7a. mod11: 3+7a ≡5 =>7a≡2 mod11. inv7 mod11=8 (56=1), a≡16≡5 mod11. a=5+11b. n=3+35+77b=38+77b. mod13: 38≡12,77≡12 (77-65=12=-1), so 12 - b ≡9 => -b ≡ -3 => b≡3 mod13. b=3 gives n=38+231=269. Check 269 mod7=3 (266), mod11=5 (264), mod13=9 (260). smallest 269.\n\nD numbers odd divisors are perfect squares. Squares 1^2..10^2 <=100. Sum squares 1+4+9+16+25+36+49+64+81+100 =385 (formula 10*11*21/6=385). Good.\n\nE sum decimal digits 2^100. Known 1267650600228229401496703205376. Sum digits? Should calculate. 2^100 = 1,267,650,600,228,229,401,496,703,205,376 (31 digits). Sum. I'll sum carefully. String 1267650600228229401496703205376. Group digits or known digit sum 115? I recall sum of digits of 2^100 = 115? Project Euler 16 asks 2^1000 sum 1366; 2^100 perhaps 115. I'll compute: group 1 |267|650|600|228|229|401|496|703|205|376. Digit sums:\n1=1\n267=15 =>16\n650=11 =>27\n600=6 =>33\n228=12 =>45\n229=13 =>58\n401=5 =>63\n496=19 =>82\n703=10 =>92\n205=7 =>99\n376=16 =>115. Yes.\n\nF Fibonacci steps: f0=1 f1=1 f2=2 f3=3 f4=5 f5=8 f6=13 f7=21 f8=34 f9=55 f10=89. Output JSON.",
+        "tool_calls": [],
+        "usage": {
+          "prompt_tokens": 250,
+          "completion_tokens": 992,
+          "total_tokens": 1242,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 965
+          },
+          "service_tier": "standard"
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 250,
+          "prompt_ms": 7928.0,
+          "prompt_per_token_ms": 31.712,
+          "prompt_per_second": 31.5,
+          "predicted_n": 992,
+          "predicted_ms": 8780.5,
+          "predicted_per_token_ms": 8.851,
+          "predicted_per_second": 113.0,
+          "draft_n": 966,
+          "draft_n_accepted": 500
+        },
+        "finish_reason": "stop",
+        "chunks": 986,
+        "ttft_s": 7.984,
+        "wall_s": 16.75,
+        "prompt_tokens": 250,
+        "completion_tokens": 992,
+        "reasoning_tokens": 965,
+        "prefill_tok_s": 31.5,
+        "decode_tok_s": 113.0
+      },
+      "passed": 6,
+      "of": 6,
+      "parsed_answer": {
+        "A": 401,
+        "B": 4,
+        "C": 269,
+        "D": 385,
+        "E": 115,
+        "F": 89
+      },
+      "nonce": "9ea8e0722a6c",
+      "passed_gate": true
+    },
+    "six_problem_high": {
+      "description": "six-problem reasoning suite (exact JSON values)",
+      "effort": "high",
+      "run": {
+        "ok": true,
+        "http_status": 200,
+        "error": "",
+        "content": "{\"A\":401,\"B\":4,\"C\":269,\"D\":385,\"E\":155,\"F\":89}",
+        "reasoning": "I need solve carefully, output only JSON. Should compute all six. Should verify arithmetic. I'll work.\n\nA n 1..1000 divisible by 3 or 5 but not both = symmetric difference. Count divisible 3 floor1000/3=333. Divisible5=200. Divisible15=floor1000/15=66. XOR count =333+200-2*66=533-132=401. Alternatively exactly 3:333-66=267, exactly 5:200-66=134 total401.\n\nB sequence [3,1,4,1,5,9,2,6,5,3,5]. Should have LIS length strictly increasing. I'll compute. Values:\n1 3\n2 1\n3 4\n4 1\n5 5\n6 9\n7 2\n8 6\n9 5\n10 3\n11 5\n\nFind LIS perhaps 1,4,5,9 length4; 1,2,6 length3; 1,2,5? then 5? strict cannot duplicate; 1,4,5,6? Sequence 4 at idx3, 5 idx5, 6 idx8 => 1,4,5,6 length4. Could 1(idx2),2(idx7),5(idx9) length3. Could 1(idx4),4? no after idx4 4 absent, 5 idx5,9 idx6,6 after 9 no; 1,5,9 length3; 1(idx4),5(idx5),6(idx8),5? no; length3. 3(idx1),4(idx3),5(idx5),9(idx6) length4. Can length5? Should examine possible chain 1,2,3,5? 1 idx2 or 4, 2 idx7, 3 idx10, 5 idx11 => 1,2,3,5 length4. 1,2,6? idx8 then no. 3,4,5,6? 3 idx1,4 idx3,5 idx5,6 idx8 = length4. Could 1,2,5,? no 6 before 5 idx9? 6 idx8, 5 idx9 gives 1,2,6? length3. Perhaps 1,4,5,6,? no 9 before 6, after 6 values 5,3,5 none >6. Max 4. But perhaps 1,2,3,5,5 strict no. Could 1,2,5? length3. Should have DP to ensure no 5. tails algorithm:\nx3: tails [3]\nx1: [1]\nx4: [1,4]\nx1: replace 1 same [1,4]\nx5: [1,4,5]\nx9: [1,4,5,9]\nx2: lower_bound 2 -> replace 4? tails [1,2,5,9] (since 2 >1 <4)\nx6: replace 9 -> [1,2,5,6]\nx5: lower_bound 5 -> replace 5 at index2? tails [1,2,5,6], x5 equals existing 5, replace same (or lower_bound gives index2) [1,2,5,6]\nx3: lower_bound 3 -> index2 replacing 5 => [1,2,3,6]\nx5: lower_bound 5 -> index3 replacing 6 => [1,2,3,5]. length 4. yes B=4.\n\nC smallest positive n congruences mod 7=3, mod11=5, mod13=9. Should solve CRT modulus1001 (7*11*13=1001). Compute. I'll do carefully.\n\nn=3+7a. Mod11: 3+7a ≡5 =>7a≡2 mod11. inv7 mod11 =8 (7*8=56=1 mod11). a≡16≡5 mod11. So a=5+11b. n=3+7*5+77b=38+77b. Check n mod11 38=5 yes. Mod13: 38 mod13=12 (or -1), 77 mod13=12 (or -1? 77-65=12=-1). So n ≡12 - b mod13? 38+77b ≡12+12b ≡ -1 - b (since12=-1). Should have ≡9. So -1 - b ≡9 => -b≡10 => b≡ -10 ≡3 mod13. Alternatively 12+12b=9 ->12b=-3=10 -> -b=10 -> b=3? -3=10 yes. So b=3+13k. n=38+77*3=38+231=269. Mod13 269-260=9. Mod7 269-266=3. Mod11 269-264=5. Smallest positive 269 (since n=38+77*3 and general +1001). Could there be b less? b=3 yields 269, b=-10 gives negative etc. General n=269+1001k. For k=-1 n=-732, so smallest positive 269. C=269.\n\nD numbers 1..100 with odd number positive divisors are perfect squares. Squares 1^2..10^2 =1,4,9,16,25,36,49,64,81,100. Sum = (10*11*21)/6? sum squares 1..10 =385. 385 yes: 1+4=5+9=14+16=30+25=55+36=91+49=140+64=204+81=285+100=385. D=385.\n\nE sum decimal digits of 2^100. 2^100 = 1267650600228229401496703205376 (known). Should sum digits. I'll verify. 2^10=1024, 2^20=1,048,576, 2^30=1,073,741,824, 2^40=1,099,511,627,776, 2^50=1,125,899,906,842,624, 2^60=1,152,921,504,606,846,976, 2^70=1,180,591,620,717,411,303,424, 2^80=1,208,925,819,614,629,174,706,176, 2^90=1,237,940,039,285,380,274,899,124,224, 2^100=1,267,650,600,228,229,401,496,703,205,376. Without commas 1267650600228229401496703205376. Sum digits. Should calculate accurately.\n\nDigits grouping: 1 267 650 600 228 229 401 496 703 205 376 (groups 3 after first?\n\nI have thought about this long enough; time to give my answer.",
+        "tool_calls": [],
+        "usage": {
+          "prompt_tokens": 248,
+          "completion_tokens": 1578,
+          "total_tokens": 1826,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1551
+          },
+          "service_tier": "standard"
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 248,
+          "prompt_ms": 6433.5,
+          "prompt_per_token_ms": 25.941,
+          "prompt_per_second": 38.5,
+          "wrapup_ms": 476.9,
+          "predicted_n": 1578,
+          "predicted_ms": 9349.0,
+          "predicted_per_token_ms": 5.985,
+          "predicted_per_second": 167.1,
+          "draft_n": 1507,
+          "draft_n_accepted": 873
+        },
+        "finish_reason": "stop",
+        "chunks": 1573,
+        "ttft_s": 6.484,
+        "wall_s": 16.312,
+        "prompt_tokens": 248,
+        "completion_tokens": 1578,
+        "reasoning_tokens": 1551,
+        "prefill_tok_s": 38.5,
+        "decode_tok_s": 167.1
+      },
+      "passed": 5,
+      "of": 6,
+      "parsed_answer": {
+        "A": 401,
+        "B": 4,
+        "C": 269,
+        "D": 385,
+        "E": 155,
+        "F": 89
+      },
+      "nonce": "97bc54f9cd35",
+      "passed_gate": false
+    },
+    "six_problem_max": {
+      "description": "six-problem reasoning suite (exact JSON values)",
+      "effort": "max",
+      "run": {
+        "ok": true,
+        "http_status": 200,
+        "error": "",
+        "content": "{\"A\":401,\"B\":4,\"C\":269,\"D\":385,\"E\":115,\"F\":89}",
+        "reasoning": "I need solve carefully, output only JSON. Should compute all.\n\nI'll analyze each thoroughly verify.\n\nA integers 1..1000 divisible by 3 or 5 but not both = symmetric difference. Count divisible 3 floor1000/3=333, 5=200, both 15 floor=66. Exactly one =333+200-2*66=533-132=401. Alternatively 333-66=267, 200-66=134 total401. A 401.\n\nB LIS sequence [3,1,4,1,5,9,2,6,5,3,5]. Should longest strictly increasing subsequence length. I'll compute. Values digits pi. Could be 4? I'll calculate patience.\n\nProcess:\n3: tails [3]\n1: replace 3 -> [1]\n4: append -> [1,4]\n1: replace 1 (lower bound first >=1) -> [1,4] (duplicates don't matter)\n5: append [1,4,5]\n9: append [1,4,5,9]\n2: lower_bound >=2 -> position 4? tails [1,4,5,9], 2 replaces 4 -> [1,2,5,9]\n6: lower_bound >=6 -> 9 replaced -> [1,2,5,6]\n5: lower_bound >=5 -> 5 replaced by 5 (no change) [1,2,5,6]\n3: lower_bound >=3 -> 5 at pos3 replaced by 3 -> [1,2,3,6]\n5: append because >6? tails last 6, 5<6, lower_bound >=5 -> pos4 value6 replaced by 5 -> [1,2,3,5]. Length 4. So LIS length 4. Should check possible length 5? sequence maybe 1,2,5? I'll enumerate: 1(pos2),4(pos3),5(pos5),9(pos6) length4; 1(pos4),2(pos7),5(pos9 or 11),? 6 must before 5 at pos8? 1,2,6 then? 5 after can't increase; 1,2,5,5 no strict. Could have 1,4,5,6? 6 at pos8 after 5 pos5, yes 1(pos2 or 4),4(pos3 must pos2),5(pos5),6(pos8) length4. Could 1,2,5,6? 6 pos8 after 2 pos7 and 5? 5 pos9 after 6 no. 1(pos4),2(pos7),6(pos8),? no >6 later. 3(pos1),4(pos3),5(pos5),6(pos8) length4. 3,4,5,9 length4. Perhaps 1,2,3,5 length4 (1 pos4,2 pos7,3 pos10,5 pos11). No 5 likely. B=4.\n\nC CRT n mod7=3, mod11=5, mod13=9. Should smallest positive. Moduli product 1001 (7*11=77*13=1001). Solve.\n\nn=3+7a. Mod11: 3+7a ≡5 =>7a≡2 mod11. Inverse 7 mod11: 7*8=56≡1, so inverse8. a≡16≡5 mod11. So a=5+11b. n=3+7*(5+11b)=38+77b. Check 38 mod11=5, mod7=3. Mod13: 38+77b ≡9. 38 mod13=12 (or -1), 77 mod13=12? 77-65=12 ≡ -1. So -1 - b ≡9 mod13 => -b ≡10 => b≡ -10 ≡3 mod13. Or 12+12b≡9 =>12b≡-3≡10 => -b≡10 => b≡3 yes. b=3 gives n=38+231=269. Check 269 mod7: 7*38=266 remainder3. mod11: 11*24=264 remainder5. mod13:13*20=260 remainder9. Smallest positive 269. C=269.\n\nD sum integers 1..100 with odd number positive divisors = perfect squares. Squares 1^2 through10^2=100. Sum squares 1..10 =10*11*21/6 =385? 10*11=110*21=2310/6=385. Yes. D=385.\n\nE sum decimal digits of 2^100. 2^100 = 1267650600228229401496703205376. Known. Should sum digits. I'll calculate carefully. Known 2^100 = 1,267,650,600,228,229,401,496,703,205,376 (31 digits). Digit sum? Should compute. I'll sum precisely.\n\nString 1267650600228229401496703205376. I'll verify grouping: 1 | 267 | 650 | 600 | 228 | 229 | 401 | 496 | 703 | 205 | 376? That's 1 + 10*3 =31 digits yes groups:\n1\n267\n650\n600\n228\n229\n401\n496\n703\n205\n376\nActually known 2^100 = 1267650600228229401496703205376. Group from right:\n1267650600228229401496703205376\nStarting right 376, 205, 703? I'll group carefully:\nString maybe 1,267,650,600,228,229,401,496,703,205,376 indeed. Concatenate: 1 267 650 600 228 229 401 496 703 205 376 =\n1267650600228229401496703205376. yes.\n\nDigit sums each:\n1 =1\n267 =2+6+7=15 => cumulative16\n650=11 =>27\n600=6 =>33\n228=12 =>45\n229=13 =>58\n401=5 =>63\n496=19 =>82\n703=10 =>92\n205=7 =>99\n376=16 =>115.\nSo E=115. Should double-check via alternative mod9: 2^100 mod9. 2^6=64≡1 mod9, 100 mod6=4, 2^4=16≡7. Digit sum 115 mod9 = 1+1+5=7, 115 mod9=7 (108+7), matches. Good. Could digit sum be 115. I'll sum raw to verify:\n1+2+6+7+6+5+0+6+0+0+2+2+8+2+2+9+4+0+1+4+9+6+7+0+3+2+0+5+3+7+6.\nGroup:\n1\n+2=\n\nI have thought about this long enough; time to give my answer.",
+        "tool_calls": [],
+        "usage": {
+          "prompt_tokens": 248,
+          "completion_tokens": 1578,
+          "total_tokens": 1826,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1551
+          },
+          "service_tier": "standard"
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 248,
+          "prompt_ms": 2639.0,
+          "prompt_per_token_ms": 10.641,
+          "prompt_per_second": 94.0,
+          "wrapup_ms": 493.1,
+          "predicted_n": 1578,
+          "predicted_ms": 9484.2,
+          "predicted_per_token_ms": 6.072,
+          "predicted_per_second": 164.7,
+          "draft_n": 1528,
+          "draft_n_accepted": 852
+        },
+        "finish_reason": "stop",
+        "chunks": 1566,
+        "ttft_s": 2.703,
+        "wall_s": 12.688,
+        "prompt_tokens": 248,
+        "completion_tokens": 1578,
+        "reasoning_tokens": 1551,
+        "prefill_tok_s": 94.0,
+        "decode_tok_s": 164.7
+      },
+      "passed": 6,
+      "of": 6,
+      "parsed_answer": {
+        "A": 401,
+        "B": 4,
+        "C": 269,
+        "D": 385,
+        "E": 115,
+        "F": 89
+      },
+      "nonce": "25af6f22d550",
+      "passed_gate": true
+    },
+    "tool": {
+      "description": "single-turn OpenAI tool calling: get_weather(Tokyo, celsius) + read_file(README.md)",
+      "effort": "low",
+      "expected": {
+        "get_weather": {
+          "city": "Tokyo",
+          "unit": "celsius"
+        },
+        "read_file": {
+          "path": "README.md"
+        }
+      },
+      "passed": 2,
+      "of": 2,
+      "errors": [],
+      "run": {
+        "ok": true,
+        "http_status": 200,
+        "error": "",
+        "content": "",
+        "reasoning": "I need to respond to user by calling both tools. Should call get_weather Tokyo celsius and read_file README.md. I can use multi_tool parallel since independent. Then likely respond after tool results? User says do not answer plain text, use both tools. I should invoke tools. Should decide whether to respond after results perhaps concise. Use parallel.",
+        "tool_calls": [
+          {
+            "id": "call_2ef0ebd895844599a7404e6f",
+            "name": "get_weather",
+            "arguments_text": "{\"city\": \"Tokyo\", \"unit\": \"celsius\"}",
+            "arguments": {
+              "city": "Tokyo",
+              "unit": "celsius"
+            }
+          },
+          {
+            "id": "call_781ba951a8a64cca88a6509b",
+            "name": "read_file",
+            "arguments_text": "{\"path\": \"README.md\"}",
+            "arguments": {
+              "path": "README.md"
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 201,
+          "completion_tokens": 104,
+          "total_tokens": 305,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 72
+          },
+          "service_tier": "standard"
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 201,
+          "prompt_ms": 2460.9,
+          "prompt_per_token_ms": 12.243,
+          "prompt_per_second": 81.7,
+          "predicted_n": 104,
+          "predicted_ms": 908.2,
+          "predicted_per_token_ms": 8.733,
+          "predicted_per_second": 114.5,
+          "draft_n": 110,
+          "draft_n_accepted": 54
+        },
+        "finish_reason": "tool_calls",
+        "chunks": 97,
+        "ttft_s": 2.515,
+        "wall_s": 3.422,
+        "prompt_tokens": 201,
+        "completion_tokens": 104,
+        "reasoning_tokens": 72,
+        "prefill_tok_s": 81.7,
+        "decode_tok_s": 114.5
+      },
+      "passed_gate": true
+    },
+    "vision": {
+      "description": "deterministic synthetic PNG QA: read 48217 and identify circle/square/triangle",
+      "effort": "low",
+      "image_path": "D:\\Github\\mistral-5-nano-nemochonk-95b-rtx4090-audit\\assets\\vision-test.png",
+      "image_bytes": 16251,
+      "image_sha256": "9a8a0e1c5eacda5e441f7c0b4a1a4f6d4927dd849ef89937e2a94fef59022f38",
+      "expected": {
+        "code": "48217",
+        "red_shape": "circle",
+        "blue_shape": "square",
+        "green_shape": "triangle"
+      },
+      "passed": 4,
+      "of": 4,
+      "parsed_answer": {
+        "code": "48217",
+        "red_shape": "circle",
+        "blue_shape": "square",
+        "green_shape": "triangle"
+      },
+      "run": {
+        "ok": true,
+        "http_status": 200,
+        "error": "",
+        "content": "{\"code\":\"48217\",\"red_shape\":\"circle\",\"blue_shape\":\"square\",\"green_shape\":\"triangle\"}",
+        "reasoning": "I need to respond with only JSON. Should inspect image. Code large number 48217. red circle, blue square, green triangle. Exact keys. Output.",
+        "tool_calls": [],
+        "usage": {
+          "prompt_tokens": 817,
+          "completion_tokens": 57,
+          "total_tokens": 874,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 34
+          },
+          "service_tier": "standard"
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 817,
+          "prompt_ms": 4571.3,
+          "prompt_per_token_ms": 5.595,
+          "prompt_per_second": 178.7,
+          "predicted_n": 57,
+          "predicted_ms": 642.7,
+          "predicted_per_token_ms": 11.276,
+          "predicted_per_second": 88.7,
+          "draft_n": 0,
+          "draft_n_accepted": 0
+        },
+        "finish_reason": "stop",
+        "chunks": 57,
+        "ttft_s": 15.937,
+        "wall_s": 16.578,
+        "prompt_tokens": 817,
+        "completion_tokens": 57,
+        "reasoning_tokens": 34,
+        "prefill_tok_s": 178.7,
+        "decode_tok_s": 88.7
+      },
+      "passed_gate": true
+    }
+  },
+  "all_available_gates_passed": false,
+  "finished_at": "2026-12-29T09:22:15+07:00"
+}

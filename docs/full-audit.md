@@ -99,6 +99,30 @@ Q8 32K (all servers stopped). See §11 and
 `results/nemochonk-2026-12/strata-0.2.36/` and
 `results/nemochonk-2026-12/opencode-smoke/`.
 
+**Latest Strata follow-up (2026-12-29, Strata 0.2.44 + official GSQ-RCO
+GGUF):** Strata **0.2.44** (`strata-nemochonk` **0.1.96**, Control
+**0.1.96**) added support for the official
+**ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF** builds while
+still refusing the Unsloth `UD-Q8_K_XL` GGUF (exit 5; see §11.1). Selected
+**`GSQ-RCO-IQ3_S`** (3.25 bpw, 37.22 GiB, upstream 99.9% base quality
+recovery; revision `e91443894077`; SHA-256
+`39f1a2f2c07d827973a198e65a7ede995d5e137cf6562e0012c11c0c21276409`). Default
+reserve (256K configured): load 19.0 s, 6,367 hot slots, pinned RAM 33.16
+GiB, 23,428 used / 711 free MiB; eval **5/5**, decode **107.0 / 107.8 /
+114.0 tok/s (mean 109.6)**, DMTP-5 drafted at T=1.0 (eval 42.6% accepted);
+probes six-problem **6/6 low, 5/6 high (E=155), 6/6 max**, tool **2/2**, CPU
+vision **4/4**. **Default reserve stalled at 64K** (17,203/60,292 tokens
+after ~1,600 s, ~218 MiB free VRAM); fresh **`NCX_RESERVE_GIB=4.0`** server
+(pool 5,134, READY 19.34 GiB) passed **64K/128K/256K** with all 3-depth
+needle facts: actual prompts 60,195 / 120,146 / 240,707; cold prefill
+**3,978.0 / 3,783.3 / 2,861.7 tok/s** (TTFT 15.391 / 32.031 / 84.531 s);
+filled decode **107.0 / 113.3 / 120.9 tok/s**; warm TTFT **1.515 / 1.250 /
+2.922 s**; VRAM peak/min free 23,132 / 1,007 MiB at 256K. Upstream RTX 4090
+IQ3_S 64K T=1.0 chat 212.0 tok/s was **not reproduced** (local ~107-110);
+prefill matched (3,978 vs upstream 3,951). Full report:
+[engines/strata-0.2.44-gsq-rco.md](engines/strata-0.2.44-gsq-rco.md); raw
+evidence: `results/nemochonk-2026-12/strata-0.2.44-gsq-rco/`.
+
 ## 2. Upstream model and the "8-bit" `UD-Q8_K_XL` quant
 
 Upstream specifications (model card/guide, not re-verified beyond GGUF
@@ -431,7 +455,7 @@ is not the bottleneck during CPU-offloaded MoE decode.
   ~160–178 tok/s. Decode stayed ~21–27 tok/s in sweep/probes. Treat all
   cold-start/warm-cache numbers separately.
 
-## 11. Latest Strata 0.2.36 check (separate Compact `.strata` pack)
+## 11. Strata 0.2.36 check (separate Compact `.strata` pack)
 
 Tested 2026-12-21 with an isolated install at `D:\Strata0236` (**Strata
 v0.2.36**, terminal build **0.1.87**, control 0.1.87, Python 3.12.15) and
@@ -796,6 +820,89 @@ Full detail and raw evidence index:
   `opencode-smoke/opencode-256k-mtp-model-validation.txt`,
   `metrics-strata-256k-mtp-after-opencode-256k-mtp-model.json`.
 
+### 11.1 Strata 0.2.44 + official GSQ-RCO-IQ3_S GGUF (2026-12-29)
+
+Full detail and artifact index:
+[engines/strata-0.2.44-gsq-rco.md](engines/strata-0.2.44-gsq-rco.md); raw
+evidence: `results/nemochonk-2026-12/strata-0.2.44-gsq-rco/`.
+
+- **Update / provenance:** signed-feed `strata update` moved Control
+  0.1.89 -> **0.1.96**, `strata-nemochonk` 0.1.88 -> **0.1.96** (CUDA 13,
+  `sm_89`, build `3cc82e5a4e61+cuda13.0-win-x86_64`) and shared Qwen4
+  0.1.89 -> 0.1.94; feed sequence 170, generated 2026-12-25T18:04:46Z.
+  Models/data stay in `D:\Strata0236`. HF repo
+  `ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF` rev
+  `e91443894077fb5c48c426c242fe05e277bf9137`; file
+  `NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf` 39,965,122,144 bytes
+  (37.22 GiB); SHA-256 verified independently
+  `39f1a2f2c07d827973a198e65a7ede995d5e137cf6562e0012c11c0c21276409`;
+  reused `DMTP5.strata` and `Vision.strata`.
+- **Unsloth Q8 still refused on 0.2.44:** `strata scan` reads Q8_K_XL as
+  complete/custom/can_start=false; `strata launch --model-path ... --plan`
+  exits 5 with `Unsupported community NemoChonk GGUF file ... official
+  GSQ-RCO GGUFs ... .strata packs`. Evidence:
+  `scan-q8kxl-strata-0.2.44.json` / `-human.txt` /
+  `launch-plan-q8kxl-strata-0.2.44.txt`.
+- **Default-reserve 256K server:** load 19.0 s; PLAN `context 0.78 + trunk
+  2.45 + state 0.04 (kv_max 2.50 elastic) + scratch 2.29 + experts 16.27
+  (pool 6462) = 22.90 GiB of 23.28 GiB`; 6,367 hot slots (14.85 GiB VRAM),
+  pinned RAM 33.16 GiB, `reserve 0.375 GiB`; `DMTP-5 loaded` delta 1.057
+  GiB; speculative decode on (44% experts in VRAM, 83% expected hit mass);
+  `nvidia-smi` 23,428 used / 711 free MiB; `/tokenize` available; model id
+  `nemochonk-gsq-rco-iq3_s`.
+  - **Eval 5/5 pass** (`cross-engine-eval-strata-0.2.44-gsq-rco-iq3_s-20261229-091935.json`):
+    identity `"I’m an AI assistant, but I can’t confirm my exact model name
+    or developer from the information provided."` (551 completion / 527
+    reasoning), `17x23=391`, strict JSON valid 3 objects, `is_prime` 6/6,
+    decode 3x1,024 all `length`: **107.0 / 107.8 / 114.0 tok/s (mean 109.6,
+    SD 3.83)**, walls 14.297 / 14.656 / 13.875 s, drafts 3,730 offered /
+    1,590 accepted (42.6%, temp 1.0 now drafts unlike 0.2.36).
+  - **Probes** (`probes-strata-0.2.44-gsq-rco-iq3_s-20261229.json`):
+    six-problem **6/6 low** (992 completion, 16.750 s, 113.0 tok/s), **5/6
+    high** (E=155 vs 115, JSON valid, stop; 1,578 / 16.312 s, 167.1 tok/s),
+    **6/6 max** (1,578 / 12.688 s, 164.7 tok/s); tool **2/2** (201/104,
+    3.422 s, 114.5 tok/s); CPU vision **4/4** (817/57, TTFT 15.937 s, wall
+    16.578 s). `all_available_gates_passed=false` only because high was 5/6.
+  - **Default-reserve 64K stall:** request 60,292 tokens stuck at 17,203
+    after 1,598.9 s (`prefill_tok_s_mean 10.94`); VRAM 23,921 used / 218 free
+    MiB, 100% GPU, 106.6 W; `[pp-pool] prefill chunk 4096 ... 2.32 GiB
+    borrowed from 1072 hot slots (1072 evicted, 17%)`, `+64 staging slots`;
+    sampler peak 23,946 MiB. Aborted; no completed row. Same failure mode as
+    0.2.36 default reserve.
+- **Reserve-4.0 256K server + calibrated sweep**
+  (`context-sweep-reserve4/context-sweep-20261229-095212.json` + `.md`,
+  164.45 s total, `/tokenize` calibration attempt 1 accepted all tiers):
+  `reserve 4.000 GiB`, PLAN experts 12.65 (pool 5022) = 19.28 GiB, POOL
+  **5,134 hot slots** (12.00 GiB VRAM), pinned RAM 33.16 GiB, READY 19.34
+  GiB, load 30.2 s, `nvidia-smi` 20,743 used / 3,396 free MiB; DMTP-5 loaded
+  delta 1.093 GiB; speculative decode on (36% experts, 76% hit mass).
+
+| Tier | Actual prompt / fill | Cold prefill & TTFT | Filled decode | Warm +~1K append | VRAM peak / min free | 3-depth needle |
+|---|---:|---|---:|---|---:|---|
+| **64K** | 60,195 / 91.85% | **3,978.0 tok/s**; 15.391 s | 107.0 tok/s | 1.515 s (120.4 tok/s) | 21,319 / 2,820 MiB | **all PASS** |
+| **128K** | 120,146 / 91.66% | **3,783.3 tok/s**; 32.031 s | 113.3 tok/s | 1.250 s (137.7 tok/s) | 21,961 / 2,178 MiB | **all PASS** |
+| **256K/262K** | 240,707 / 91.82% | **2,861.7 tok/s**; 84.531 s | 120.9 tok/s | 2.922 s (122.3 tok/s) | **23,132 / 1,007 MiB** | **all PASS** |
+
+- **Metrics / sampler:** reserve-4.0 sweep totals 10 requests, 1,265,909
+  prompt tokens (827,392 reused), 2,334 output, 1,685 drafts offered /
+  1,082 accepted (64.2%); sampler 67 samples, peak GPU 23,227 MiB, peak
+  engine VRAM 21,791 MiB, peak WS 3,444.7 MiB, peak private 63,882.3 MiB,
+  RAM min available 48,371.7 MiB.
+- **Upstream vs local:** upstream 0.2.44 RTX 4090 24 GB IQ3_S at 64K claims
+  prefill 3,951, plain decode 161.7, T=1.0 chat 212.0, T=0 drafted 209.0 and
+  100% parity. Local prefill matched; local T=1.0 decode 107.0-109.6 was
+  **not reproduced** (~50%); plain MTP-off not measured; upstream quality
+  99.9% base recovery and parity not re-run. Eval/probes used default
+  reserve and sweep used reserve 4.0 (not single-variable). Other four
+  GSQ-RCO quants, 4K/32K tiers, 512K/1M, GPU vision, upstream mmproj/mtp
+  GGUFs and OpenCode with the new model id were not tested.
+- **End state (09:56:07 +07:00):** Strata stopped; ports 18096-18099 free;
+  no engine/llama processes; idle VRAM 1,478 used / 22,661 free MiB; RAM
+  36,315 used / 94,449 free MiB
+  (`results/nemochonk-2026-12/strata-0.2.44-gsq-rco/machine-state-20261229-after-stop.txt`).
+  A sibling Muse `muse-chat-q4-32k` server on :18097 that was running at
+  task start was stopped for the test and restored afterwards.
+
 ## 12. Limitations and untested items
 
 1. **8-bit is not literal uniform 8-bit weights:** `UD-Q8_K_XL` keeps native
@@ -980,6 +1087,11 @@ files were never modified; new runs add timestamped files.
 | `../strata-0.2.36/mtp-sweep-256k-reserve3/context-sweep-20261221-104426.json` + `.md`, `launch/choices-compact-256k-mtp-reserve3-full.json`, `models-strata-256k-mtp-reserve3-full.json`, `metrics-strata-256k-mtp-reserve3-{before,after}-sweep.json`, `engine/server-compact-256k-mtp-reserve3-full.txt`, `machine-state-20261221-256k-mtp-end.txt` | 256K MTP-on reserve-3.0 full sweep (single run, 3-depth pass, 240,845 prompt, 482 MiB min free) and end state |
 | `../strata-0.2.36/engine/server-compact-256k-mtp-opencode-greedy.txt`, `metrics-strata-256k-mtp-after-opencode-greedy.json`, `models-strata-256k-mtp-opencode-greedy.json`, `../opencode-smoke/opencode-256k-mtp-validation.txt`, `../opencode-smoke/machine-state-20261221-256k-mtp-opencode-end.txt`, `engine/server-compact-256k-mtp-opencode-256k-mtp-model.txt`, `metrics-strata-256k-mtp-after-opencode-256k-mtp-model.json`, `opencode-256k-mtp-model-validation.txt` | `256k-mtp` launcher + OpenCode `#greedy` and dedicated `nemochonk-compact-256k-mtp` model live smokes (OK, exit 0, drafts 28/18 and 32/20 / 28/19) and end states |
 | `../opencode-smoke/llamacpp-q8kxl-32k-launch.json`, `llamacpp-q8kxl-32k-stderr.txt`, `opencode-validation.txt`, `machine-state-20261221-opencode-end.txt` | llama.cpp Q8 OpenCode smoke launch/server log, OpenCode config validation and final machine state |
+| `../strata-0.2.44-gsq-rco/model-provenance.json`, `sha256-model-verification.json`, `strata-version.txt`, `strata-engines.txt`, `engine-version.txt`, `engine-build.json`, `update-v0.2.44.txt`, `update-check-v0.2.44.json` | Strata 0.2.44 / `strata-nemochonk` 0.1.96 provenance and GSQ-RCO-IQ3_S file hash/size verification |
+| `../strata-0.2.44-gsq-rco/cross-engine-eval-strata-0.2.44-gsq-rco-iq3_s-20261229-091935.json`, `probes-strata-0.2.44-gsq-rco-iq3_s-20261229.json`, `launch-gsq-rco-iq3_s-256k.json`, `choices-gsq-rco-iq3_s-256k.json`, `engine-gsq-rco-iq3_s-256k.txt`, `server-gsq-rco-iq3_s-256k.txt`, `models/props/health/metrics-*.json` | Default-reserve eval 5/5, probes, launch/logs/API snapshots |
+| `../strata-0.2.44-gsq-rco/context-sweep-reserve4/context-sweep-20261229-095212.json` + `.md`, `context-sweep/sweep-resources-gsq-rco-iq3_s-256k-reserve4.{csv,json}`, `launch/choices/engine/server-gsq-rco-iq3_s-256k-reserve4.*`, `metrics-...-reserve4-after-sweep.json` | Relaunched `NCX_RESERVE_GIB=4.0` 256K server and 64K/128K/256K calibrated sweep (all 3-depth pass) + sampler |
+| `../strata-0.2.44-gsq-rco/engine/server-gsq-rco-iq3_s-256k-default-64k-stall.txt`, `metrics-...-default-64k-stall.json`, `health-...-stall.json`, `gpu-stall-snapshot-20261229.txt`, `context-sweep/sweep-resources-gsq-rco-iq3_s-256k.{csv,json}` | Default-reserve 64K stall evidence (17,203/60,292 tokens after ~1,600 s, ~218 MiB free) |
+| `../strata-0.2.44-gsq-rco/scan-q8kxl-strata-0.2.44.*`, `launch-plan-q8kxl-strata-0.2.44.txt`, `machine-state-20261229-*.txt` | Unsloth Q8 still refused on 0.2.44 (exit 5) and machine-state snapshots |
 | `../cross-engine-eval-...` sibling paths | See repository map in [README.md](../README.md) |
 
 Scripts: `nemochonk.ps1` (one-file OpenCode launcher),

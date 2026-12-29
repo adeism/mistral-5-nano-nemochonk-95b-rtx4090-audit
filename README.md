@@ -23,6 +23,22 @@ with tight 482 MiB free VRAM, while default 256K stays `--mtp off` +
 reserve 4.0) and added validated OpenCode entries for Strata Compact
 128K/256K and llama.cpp Q8 32K.
 
+A **latest Strata 0.2.44 GSQ-RCO GGUF follow-up (2026-12-29)** is documented
+in
+[`docs/engines/strata-0.2.44-gsq-rco.md`](docs/engines/strata-0.2.44-gsq-rco.md)
+with raw evidence in
+[`results/nemochonk-2026-12/strata-0.2.44-gsq-rco/`](results/nemochonk-2026-12/strata-0.2.44-gsq-rco/).
+Strata **0.2.44** (`strata-nemochonk` **0.1.96**) adds support for the
+official **ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF** builds
+(not the Unsloth Q8 GGUF, which is still refused). The selected build is
+**GSQ-RCO-IQ3_S** (3.25 bpw, 37.22 GiB, upstream 99.9% base quality
+recovery). **Eval 5/5, decode mean 109.6 tok/s, probes low 6/6 / high 5/6 /
+max 6/6, tool 2/2, CPU vision 4/4, tool calls 2/2; default reserve stalled at
+64K, and `NCX_RESERVE_GIB=4.0` passed 64K/128K/256K** (prefill 3,978.0 /
+3,783.3 / 2,861.7 tok/s; filled decode 107.0 / 113.3 / 120.9 tok/s). That is
+a different quant/format/engine from the llama.cpp Q8 and 0.2.36 Compact
+rows; comparisons are indicative only.
+
 ## Top Verdict & TL;DR
 
 **Verdict:** `UD-Q8_K_XL` + `mmproj-BF16.gguf` **loads and runs correctly on one
@@ -65,7 +81,27 @@ configured).
   and the upstream 172 tok/s RTX 5090 claim were **not tested/reproduced**.
   This is a usable 8-bit NemoChonk evaluation setup, **not** a faster daily
   262K coding/agent driver than the sibling Qwen4/Swift audit.
-- **Latest Strata 0.2.36 check (separate Compact pack, not Q8 GGUF):**
+- **Latest Strata 0.2.44 + official GSQ-RCO-IQ3_S GGUF (2026-12-29):**
+  Strata 0.2.44 (`strata-nemochonk` 0.1.96) now runs the **official
+  ISTA-DASLab GSQ-RCO GGUFs** (and still refuses the Unsloth Q8 GGUF, exit 5).
+  **IQ3_S** (37.22 GiB, upstream 99.9% base quality recovery) was downloaded
+  and SHA-256 verified, loaded in 19.0 s (default reserve: 6,367 hot slots,
+  pinned RAM 33.16 GiB, 23,428 MiB VRAM used / 711 MiB free). **Eval 5/5**
+  passed: decode **107.0 / 107.8 / 114.0 tok/s (mean 109.6)**, identity
+  uncertain/no leak, DMTP-5 drafted at T=1.0 (3,730 offered / 1,590 accepted,
+  42.6%). Probes: six-problem **6/6 low, 5/6 high (E=155), 6/6 max**; tool
+  **2/2**; CPU vision **4/4**. **Default reserve stalled at 64K** (17,203 /
+  60,292 tokens after ~1,600 s, ~218 MiB free VRAM); fresh server with
+  `NCX_RESERVE_GIB=4.0` (5,134 hot slots, READY 19.34 GiB, min free
+  1,007 MiB at 256K) passed **64K/128K/256K** with exact 3-depth needles:
+  actual prompts 60,195 / 120,146 / 240,707; cold prefill **3,978.0 /
+  3,783.3 / 2,861.7 tok/s** (TTFT 15.391 / 32.031 / 84.531 s); filled decode
+  **107.0 / 113.3 / 120.9 tok/s**; warm +~1K TTFT 1.515 / 1.250 / 2.922 s.
+  Upstream RTX 4090 64K T=1.0 chat claim 212.0 tok/s was **not reproduced**
+  (local 107.0 filled decode / 109.6 eval mean); prefill matched (local 3,978
+  vs upstream 3,951). Full detail:
+  [docs/engines/strata-0.2.44-gsq-rco.md](docs/engines/strata-0.2.44-gsq-rco.md).
+- **Earlier Strata 0.2.36 check (separate Compact pack, not Q8 GGUF):**
   `strata launch --model-path` **refuses the Unsloth Q8 GGUF** (exit 5;
   `.strata` packs only). Strata's own **Compact** pack (35.53 GiB,
   requantized) + Vision on CPU ran on the same RTX 4090: correctness gate
@@ -109,7 +145,9 @@ configured).
 Deep dives: **[docs/full-audit.md](docs/full-audit.md)** (full report) ·
 **[docs/engines/llama-cpp.md](docs/engines/llama-cpp.md)** (engine flags, load
 evidence, memory analysis) ·
-**[docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md)** (latest
+**[docs/engines/strata-0.2.44-gsq-rco.md](docs/engines/strata-0.2.44-gsq-rco.md)**
+(latest: Strata 0.2.44 + official GSQ-RCO-IQ3_S GGUF, 64K/128K/256K sweep) ·
+**[docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md)** (earlier
 Strata compatibility check and Compact pack results) ·
 **[docs/engines/comparison-matrix.md](docs/engines/comparison-matrix.md)**
 (local vs upstream matrix) ·
@@ -374,6 +412,73 @@ reasoning effort `low`, `/tokenize` calibration) ran on the verbose
   BF16 mmproj on CUDA0 (817 prompt tokens, 9.234 s TTFT), despite a warmup
   warning about an unsupported CUDA `IM2COL` projector op.
 
+## Latest Strata 0.2.44 GSQ-RCO GGUF check (IQ3_S, 2026-12-29)
+
+Follow-up **2026-12-29** on the same RTX 4090 24 GB + 128 GB machine:
+**Strata v0.2.44** (Control build **0.1.96**, `strata-nemochonk` **0.1.96**,
+CUDA 13) with the official **ISTA-DASLab
+`NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF`** revision
+`e91443894077fb5c48c426c242fe05e277bf9137`. Raw evidence in
+[`results/nemochonk-2026-12/strata-0.2.44-gsq-rco/`](results/nemochonk-2026-12/strata-0.2.44-gsq-rco/),
+full detail in
+[docs/engines/strata-0.2.44-gsq-rco.md](docs/engines/strata-0.2.44-gsq-rco.md).
+
+- **Build choice:** **`GSQ-RCO-IQ3_S`** (3.25 bpw, Smartest GGUF, 99.9% base
+  task-average recovery upstream) over IQ3_XXS/IQ2_S/IQ2_XS/IQ2_XXS; it is
+  the largest/highest-quality official build and fits the 24 GB + 128 GB
+  hybrid placement. File: `NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf`,
+  **39,965,122,144 bytes (37.22 GiB)**, SHA-256
+  `39f1a2f2c07d827973a198e65a7ede995d5e137cf6562e0012c11c0c21276409`
+  (matches HF LFS; verified independently). Strata reused the existing
+  `DMTP5.strata` and `Vision.strata` companions.
+- **Strata 0.2.44 still refuses the Unsloth Q8 GGUF:** `strata scan` reads
+  the Q8_K_XL shards (`complete`, `custom=true`, `can_start=false`), and
+  `launch --model-path ... --plan` exits 5 (*"Unsupported community NemoChonk
+  GGUF file ... runs ISTA-DASLab's official GSQ-RCO GGUFs ... and Strata's
+  .strata packs"*).
+- **Default-reserve server (256K configured, `--mtp on`, `--vision cpu`, port
+  18096):** load **19.0 s**; `PLAN ... experts 16.27 (pool 6462) = 22.90 GiB
+  of 23.28 GiB`; **6,367 hot slots** (14.85 GiB VRAM), pinned RAM 33.16 GiB,
+  `reserve 0.375 GiB`; `DMTP-5 loaded` (delta 1.057 GiB), speculative decode
+  on (44% experts in VRAM, 83% expected hit mass); `nvidia-smi` 23,428 used /
+  711 free MiB. `/v1/models` id `nemochonk-gsq-rco-iq3_s`.
+  - **Eval 5/5 passed** (`low`, top-level, temp 1.0): decode **107.0 / 107.8
+    / 114.0 tok/s (mean 109.6, SD 3.83)**, walls 14.297 / 14.656 / 13.875 s;
+    identity uncertain/no token leak; `17x23=391`; strict JSON valid; `is_prime`
+    6/6; DMTP-5 drafted at T=1.0 (eval totals 3,730 / 1,590 = 42.6%).
+  - **Probes:** six-problem **6/6 `low`**, **5/6 `high`** (E=155 vs 115, JSON
+    valid, `stop`), **6/6 `max`**; tool **2/2**; CPU vision **4/4** (817
+    prompt / 57 completion, wall 16.578 s).
+  - **Default reserve stalled at 64K:** first sweep request 60,292 tokens
+    stuck at 17,203 tokens after ~1,600 s (10.94 tok/s mean; VRAM 23,921 used /
+    218 free MiB; `pp-pool` borrowed 2.32 GiB/1,072 slots; `[pp-pool] + 64
+    staging slots`). Aborted/not completed; evidence
+    `engine/server-gsq-rco-iq3_s-256k-default-64k-stall.txt`,
+    `metrics-...-default-64k-stall.json`, `gpu-stall-snapshot-20261229.txt`.
+- **Reserve fix + calibrated sweep:** fresh server with
+  `--set NCX_RESERVE_GIB=4.0` (`reserve 4.000 GiB`, **5,134 hot slots** /
+  12.00 GiB VRAM, READY 19.34 GiB, load 30.2 s, 20,743 used / 3,396 free
+  MiB), `/tokenize` calibration, 3-depth needles all pass:
+
+| Tier | Actual prompt / fill | Cold prefill & TTFT | Filled decode | Warm +~1K append | VRAM peak / min free | 3-depth needle |
+|---|---:|---|---:|---|---:|---|
+| **64K** | 60,195 / 91.85% | **3,978.0 tok/s**; 15.391 s | 107.0 tok/s | 1.515 s (120.4 tok/s) | 21,319 / 2,820 MiB | **all PASS** |
+| **128K** | 120,146 / 91.66% | **3,783.3 tok/s**; 32.031 s | 113.3 tok/s | 1.250 s (137.7 tok/s) | 21,961 / 2,178 MiB | **all PASS** |
+| **256K/262K** | 240,707 / 91.82% | **2,861.7 tok/s**; 84.531 s | 120.9 tok/s | 2.922 s (122.3 tok/s) | **23,132 / 1,007 MiB** | **all PASS** |
+
+- **Comparison caveats:** reserve-4.0 sweep metrics 1,685 drafts offered /
+  1,082 accepted (64.2%); sampler peak 23,227 MiB. Upstream 0.2.44 RTX 4090
+  IQ3_S 64K claims (prefill 3,951, plain decode 161.7, T=1.0 chat 212.0,
+  T=0 drafted 209.0) are not local proof: local prefill matched, but local
+  T=1.0 decode was ~107-110 tok/s (not reproduced); cross-quant comparisons
+  with 0.2.36 Compact (90.13 mean) and llama.cpp Q8 (25.43 mean) are
+  indicative only. Eval/probes used the default-reserve server; the sweep
+  used the reserve-4.0 relaunch; 4K/32K tiers, 512K/1M, other GSQ-RCO quants
+  and GPU vision were not run. Sibling Muse `llama-server` on :18097 was
+  stopped for the test and restored afterwards; Strata was stopped at the end
+  (ports 18096-18099 free; idle 1,478 MiB used / 22,661 MiB free; RAM 36,315
+  used / 94,449 MiB free at 09:56:07 +07:00).
+
 ## Latest Strata 0.2.36 check (separate Compact pack)
 
 Follow-up 2026-12-21: tested in an isolated install at `D:\Strata0236`
@@ -536,21 +641,28 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   rows measured; **64K / 128K / 256K and 1M are untested (`TBD (Not Run)`)** —
   cached prefill ~160–178 tok/s makes a 256K prompt ~23–26 min alone, and cold
   pages add minutes. No llama.cpp long-context claim above 32K is made. Strata
-  Compact has its own sweeps in
+  0.2.36 Compact has its own sweeps in
   [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md): default
   reserve passed 4K/32K/64K and stalled at 128K; with `NCX_RESERVE_GIB=3.0`
-  (128K) / `4.0` (256K), both 128K and 256K passed; 512K/1M untested.
-- **Latest Strata rejects this GGUF:** Strata 0.2.36 (`strata-nemochonk`
-  0.1.88) refuses the Unsloth `UD-Q8_K_XL` files (`strata launch --model-path`
-  exit 5; engine reads `.strata` packs only). Its live numbers use a separate
-  35.53 GiB Compact requantization — **not** a quant-only A/B with the
-  llama.cpp Q8 rows. Long-context Strata rows needed extra VRAM reserve
-  (`NCX_RESERVE_GIB=3.0` for 128K, `4.0` for 256K); default reserve left only
-  ~300 MiB free and collapsed at 128K. DMTP-5 was tested in the follow-up
-  above (128K greedy drafts; 256K MTP-on auto-disabled at 33% hot experts
-  at reserve 4.0, while a later reserve-3.0 MTP-on full sweep passed with
-  only 482 MiB free; default stays MTP off). Ultra, 512K/1M and
-  `NCX_KV_TYPE` were not validated there.
+  (128K) / `4.0` (256K), both 128K and 256K passed; 512K/1M untested. Strata
+  0.2.44 GSQ-RCO-IQ3_S passed the canonical **64K/128K/256K** tiers after the
+  same reserve fix (`NCX_RESERVE_GIB=4.0` on a fresh 256K-context server);
+  default reserve stalled at 64K. 4K/32K and 512K/1M were not run in the
+  0.2.44 follow-up.
+- **Strata 0.2.44 accept/reject split (latest):** Strata 0.2.44
+  (`strata-nemochonk` **0.1.96**) **runs the official ISTA-DASLab GSQ-RCO
+  GGUFs** (IQ3_S live-tested; also `.strata` packs), but **still refuses the
+  Unsloth `UD-Q8_K_XL` community GGUF** (`strata launch --model-path ... --plan`
+  exits 5; `scan-q8kxl-strata-0.2.44.*`, `launch-plan-q8kxl-strata-0.2.44.txt`).
+  The earlier Strata 0.2.36 (`strata-nemochonk` 0.1.88) refused all NemoChonk
+  GGUFs (exit 5; `.strata` packs only) and was tested with a separate 35.53
+  GiB Compact requantization — **not** a quant-only A/B with llama.cpp Q8.
+  Long-context rows needed extra VRAM reserve in both Strata versions
+  (`NCX_RESERVE_GIB=3.0` for 128K, `4.0` for 256K; default reserve left
+  ~218–300 MiB free and collapsed/stalled). In 0.2.36 DMTP-5 drafted only at
+  greedy; in 0.2.44 it drafts at T=1.0 (local eval 42.6% accepted; sweep
+  64.2%). Ultra, other GSQ-RCO quants, 512K/1M and `NCX_KV_TYPE` were not
+  validated.
 - **Reasoning effort:** six-problem **6/6** at `low`, `high`, and `max` with
   enough output budget; completion tokens grow 631 → 1,473 → 2,424
   (30.7 → 58.6 → 93.0 s). A 2,048-token cap truncated `max` mid-reasoning, so
@@ -608,6 +720,15 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   probes, the default-reserve 4K/32K/64K sweep, the stalled default-reserve
   128K diagnostic, and the reserve-adjusted 128K (`NCX_RESERVE_GIB=3.0`) /
   256K (`4.0`) sweep rows plus diagnostics.
+- **Strata 0.2.44 GSQ-RCO follow-up provenance (2026-12-29):** signed-feed
+  update moved Control 0.1.89 -> **0.1.96**, `strata-nemochonk` 0.1.88 ->
+  **0.1.96** and shared Qwen4 0.1.89 -> 0.1.94 (old versions kept). Model
+  `ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF` rev
+  `e91443894077fb5c48c426c242fe05e277bf9137`, `GSQ-RCO-IQ3_S` 39,965,122,144
+  bytes, SHA-256 `39f1a2f2c07d827973a198e65a7ede995d5e137cf6562e0012c11c0c21276409`,
+  at `D:\Strata0236\data\models\nemochonk\`. Default-reserve launch, eval,
+  probes, 64K stall evidence, reserve-4.0 relaunch and 64K/128K/256K sweep
+  raw files: `results/nemochonk-2026-12/strata-0.2.44-gsq-rco/`.
 - **Server state at end of audit:** No LLM server left running (both
   llama.cpp and Strata stopped). All ports 18096/18097/18098/18099 are free;
   latest idle snapshot (2026-12-21 09:07:52, after reserve follow-up):
@@ -620,6 +741,15 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   Unrelated Kiri and the `:8080` WSL app were left running; no
   Muse/Qwen4/DeepSeek server was running at audit start, so none was
   restored.
+- **2026-12-29 Strata 0.2.44 end state:** Strata server stopped; ports
+  18096-18099 free; no `strata-nemochonk`/`strata-vision`/`llama-server`
+  processes at 09:56:07 +07:00; idle VRAM **1,478 MiB used / 22,661 MiB
+  free**; RAM **36,315 MiB used / 94,449 MiB free**
+  (`results/nemochonk-2026-12/strata-0.2.44-gsq-rco/machine-state-20261229-after-stop.txt`).
+  A sibling Muse `muse-chat-q4-32k` `llama-server.exe` that was running on
+  :18097 at task start was stopped to free the single GPU and then restored
+  with the sibling launcher (READY, 18,399 MiB VRAM); Kiri and the `:8080`
+  WSL app stayed running.
 
 ## Related audit repositories
 
@@ -631,7 +761,7 @@ context standard:
 | [`muse-glimmer-1.5-30b-rtx4090-audit`](https://github.com/adeism/muse-glimmer-1.5-30b-rtx4090-audit) | Multimodal image/video 30B audit: Q4/Q5 llama.cpp baseline, Q4-DFlash, Basalt-RTX40 NVFP4. Pick Muse for image/video input or highest local NVFP4/structured speed on this GPU. |
 | [`qwen4-35b-a3b-rtx4090-audit`](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit) | Daily 262K-context coding/agent driver: Swift IQ3_S + MTP on Strata 0.1.83; 262,144 default context. Pick Qwen4/Swift for routine long-context agent work. |
 | [`deepseek-v4.1-flash-1214-rtx4090-audit`](https://github.com/adeism/deepseek-v4.1-flash-1214-rtx4090-audit) | Memory-bound large-model feasibility: Strata-only context <=32K; official ISTA-DAS-Coder 20.93 tok/s mean or patched Strata 5.97 tok/s mean. Feasibility/quality work, not a daily driver. |
-| **This repository** (`mistral-5-nano-nemochonk-95b-rtx4090-audit`) | Mistral 5 Nano / NemoChonk Nano 95B-A7B Preview: 8-bit `UD-Q8_K_XL` lossless conversion (MXFP4 experts + BF16 rest), 95.2B total / 6.7B active, 1M-context multimodal MoE on llama.cpp with CPU expert offload. Latest Strata 0.2.36 rejects this GGUF and was tested separately with its own Compact `.strata` pack (128K/256K passed with extra VRAM reserve; DMTP-5 128K greedy-only drafts, plus a single 256K MTP-on reserve-3.0 sweep with tight 482 MiB free; default 256K MTP off; OpenCode entries for Strata 128K/256K and llama.cpp Q8 32K). Pick it to evaluate this model family, 8-bit MoE CPU+GPU offload on 24 GB, or Strata Compact feasibility. |
+| **This repository** (`mistral-5-nano-nemochonk-95b-rtx4090-audit`) | Mistral 5 Nano / NemoChonk Nano 95B-A7B Preview: 8-bit `UD-Q8_K_XL` lossless conversion (MXFP4 experts + BF16 rest), 95.2B total / 6.7B active, 1M-context multimodal MoE on llama.cpp with CPU expert offload. Latest **Strata 0.2.44 + official GSQ-RCO-IQ3_S GGUF** (2026-12-29): eval 5/5, decode 109.6 tok/s mean, probes low 6/6 / high 5/6 / max 6/6, tools 2/2, vision 4/4; default reserve stalled at 64K and `NCX_RESERVE_GIB=4.0` passed 64K/128K/256K (prefill 3,978.0/3,783.3/2,861.7 tok/s). Earlier Strata 0.2.36 refused all NemoChonk GGUFs and was tested with its own Compact `.strata` pack (128K/256K passed with extra reserve; DMTP-5 greedy-only then). Pick it to evaluate this model family, 8-bit MoE CPU+GPU offload on 24 GB, or Strata GSQ-RCO/Compact feasibility. |
 
 Only one of these servers can own the GPU/ports at a time: this audit uses
 `:18096`; Muse/DeepSeek use `:18097`, Basalt `:18098`, Qwen4/Strata `:18099`.
@@ -642,12 +772,12 @@ Stop one before starting another.
 | Path | Contents |
 |---|---|
 | [`docs/`](docs/) | [full-audit.md](docs/full-audit.md) (complete report) |
-| [`docs/engines/`](docs/engines/) | [llama-cpp.md](docs/engines/llama-cpp.md), [strata-0.2.36.md](docs/engines/strata-0.2.36.md), [comparison-matrix.md](docs/engines/comparison-matrix.md) |
+| [`docs/engines/`](docs/engines/) | [llama-cpp.md](docs/engines/llama-cpp.md), [strata-0.2.44-gsq-rco.md](docs/engines/strata-0.2.44-gsq-rco.md), [strata-0.2.36.md](docs/engines/strata-0.2.36.md), [comparison-matrix.md](docs/engines/comparison-matrix.md) |
 | [`patches/`](patches/) | [README.md](patches/README.md) - upstream provenance and patch index (no local patches) |
 | [`nemochonk.ps1`](nemochonk.ps1) | One-file OpenCode launcher: menu plus `256k`/`128k`/`q8` start, `stop`, `status`, `logs`, `ask` with options |
 | [`scripts/`](scripts/) | launch/stop helpers, portable config, eval/sweep/probe clients, vision asset generator |
 | [`assets/`](assets/) | `vision-test.png` deterministic QA image |
-| [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | llama.cpp and Strata 0.2.36 raw JSON/Markdown, copied configs/logs as `.txt`, default-reserve sweep, reserve-adjusted 128K/256K follow-up, DMTP-5 MTP eval/sweep (128K and 256K), OpenCode smoke logs/metrics, provenance |
+| [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | llama.cpp, Strata 0.2.36 and Strata 0.2.44 GSQ-RCO raw JSON/Markdown, copied configs/logs as `.txt`, default-reserve sweeps/stall diagnostics, reserve-adjusted 128K/256K follow-ups, 0.2.44 64K/128K/256K reserve-4.0 sweep, DMTP-5 MTP eval/sweep, OpenCode smoke logs/metrics, provenance |
 | [`LICENSE`](LICENSE) | MIT for scripts/patches; CC BY 4.0 for reports/measurement data |
 
 ## License

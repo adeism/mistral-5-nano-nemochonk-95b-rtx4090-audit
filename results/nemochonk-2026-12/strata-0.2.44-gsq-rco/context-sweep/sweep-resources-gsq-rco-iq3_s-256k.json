@@ -1,0 +1,11 @@
+﻿{
+    "samples":  651,
+    "peak_gpu_used_mib":  23946,
+    "peak_llama_vram_mib":  22639.5,
+    "peak_proc_ws_mib":  3549.7,
+    "peak_proc_priv_mib":  63073.8,
+    "ram_total_mib":  130763.9,
+    "ram_min_avail_mib":  49749.8,
+    "ram_used_peak_mib":  81014.1,
+    "csv":  "results\\nemochonk-2026-12\\strata-0.2.44-gsq-rco\\context-sweep\\sweep-resources-gsq-rco-iq3_s-256k.csv"
+}

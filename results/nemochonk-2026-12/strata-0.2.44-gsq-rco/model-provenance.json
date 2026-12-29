@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-29T09:07:00+07:00",
+  "selected_build": "GSQ-RCO-IQ3_S",
+  "selection_reason": "Largest / highest-quality of the five official ISTA-DASLab GSQ-RCO GGUFs (99.9% base task-average recovery upstream); Strata 0.2.44 release table publishes RTX 4090 24 GB numbers for it, and the 24 GB RTX 4090 + 128 GB RAM hybrid placement fits the 37.22 GiB expert+trunk payload with host RAM for the remaining experts and the 1.50 GiB BF16 embedding.",
+  "huggingface_repo": "ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF",
+  "huggingface_revision": "e91443894077fb5c48c426c242fe05e277bf9137",
+  "huggingface_last_modified": "2026-12-24T14:49:01.000Z",
+  "strata_pinned_revision": "e91443894077fb5c48c426c242fe05e277bf9137",
+  "strata_version": "0.2.44",
+  "strata_control": "0.1.96",
+  "strata_nemochonk_engine": "0.1.96",
+  "model_file": "NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf",
+  "model_bytes": 39965122144,
+  "model_gib": 37.22,
+  "model_sha256": "39f1a2f2c07d827973a198e65a7ede995d5e137cf6562e0012c11c0c21276409",
+  "download_url_used": "https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF/resolve/main/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf",
+  "strata_download_etag": "02c8b3a51dabfad5a1028b3ffc6cc7f3aced28865c00d650c169c7f98605bfd7",
+  "local_path": "D:\\Strata0236\\data\\models\\nemochonk\\NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf",
+  "sha256_verified_by": "Strata 0.2.44 downloader (pinned size and SHA-256 in strata_control/nemochonk_family.py; separate sha256sum recorded in results)",
+  "license": "Mistral 5 Ecosystem Open-Weight License (weights not redistributed here)",
+  "upstream_quant_facts": {
+    "bpw": 3.25,
+    "on_gpu_gb_decimal": 38.34,
+    "embedding_gb_decimal": 1.61,
+    "total_gb_decimal": 39.97,
+    "base_task_average_recovery_pct": 99.9,
+    "upstream_benchmarks_effort": "high",
+    "expert_quant_mix": "ffn_up_exps: 1 IQ2_XXS, 6 IQ3_XXS, 21 IQ3_S; ffn_down_exps: 6 IQ2_S, 18 IQ3_XXS, 4 IQ3_S; output.weight: Q4_K",
+    "note": "Non-uniform per-tensor GSQ+RCO quantization; token embedding kept BF16 in host memory; figures are upstream model-card claims, not re-measured here."
+  },
+  "strata_layout_gib": {
+    "trunk_vram": 2.56,
+    "embedding_ram": 1.5,
+    "experts_moe": 33.16
+  },
+  "companions_reused": {
+    "NemoChonk-Nano-95B-A7B-DMTP5.strata": {
+      "bytes": 1075544064,
+      "sha256": "af6e03223b72cf7533fee38bd378751f35c94bb081b6051ea75d68ab227aa86a",
+      "source": "already present in D:\\Strata0236\\data\\models\\nemochonk from the earlier Strata 0.2.36 DMTP-5 follow-up"
+    },
+    "NemoChonk-Nano-95B-A7B-Vision.strata": {
+      "bytes": 1742110720,
+      "sha256": "61441ddcea8bba6e78495407f3e85ce6b2d04b9c15a16012b664d32c4b7259bf",
+      "source": "already present in D:\\Strata0236\\data\\models\\nemochonk from the earlier Strata 0.2.36 Compact-test download"
+    }
+  }
+}

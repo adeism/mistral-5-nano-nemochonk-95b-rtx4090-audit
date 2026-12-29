@@ -1,0 +1,86 @@
+[strata] 2026-12-29 09:18:38 engine started: C:\Users\MSI\AppData\Local\Strata\components\shapes\nemochonk\engine\0.1.96-windows-x86_64-cuda-cuda13\strata-nemochonk.exe --serve --model D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf --ctx 262144 --mtp 1 --mtp-depth 2 --mtp-dir D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-DMTP5.strata --mmproj D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Vision.strata --elastic 1 --dmtp5 D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-DMTP5.strata --vision D:\Strata0236\data\models\nemochonk\NemoChonk-Nano-95B-A7B-Vision.strata --vision-mode cpu --ram-gib 33.16 --vram-gib 23.64
+[ncx] vision encoder on CPU: VRAM 0.00 GiB, RAM 1.75 GiB (1.3s)
+[ncx] elastic KV ON (granule 2.0 MiB, ctx=262144, kv=bf16)
+[ncx] GGUF opened: 40 blocks (28 MoE x 512 experts = 33.16 GiB packed experts, routing prior: Strata 28x512)
+[ncx] Section 1 (0.00 GiB) read sequentially in 0.0s
+[ncx] ARCH NVIDIA GeForce RTX 4090: sm_89, 128 SMs, L2 72 MiB, VRAM 24.0 GiB (discrete) -> class Ada, table: RTX 4090/4070 Ti (Ada): dp4a experts + Adaptive MTP (all-512 on >=22 GiB, 32K 2b proxy, dual-stream CUDA graph, depth 1-5) | w1 rows/warp 4, w2 passes 4, graphs on (T<=8), scratch 1/8 [16..128] slots, reserve 0.375 GiB, drafting default on, tmax 4096, experts int8 dp4a, int8 activations
+[ncx] PLAN: context 0.78 + trunk 2.45 + state 0.04 (kv_max 2.50 elastic) + scratch 2.29 + experts 16.27 (pool 6462) = 22.90 GiB of budget 23.28 GiB
+[ncx] trunk uploaded: 2.68 GiB in 2.1s
+[ncx] host link 16.9 GB/s (pinned H2D): CPU experts off (off at >= 18 GB/s)
+[ncx] experts: POOL 6367 exact-size hot slots + 128 scratch x 2.58 MiB (14.85 GiB VRAM, elastic VMM), pinned RAM 33.16 GiB, pageable RAM 0.00 GiB, seeded 6367 hot experts in 16.8s
+[ncx] READY: trunk 2.68 GiB + experts 14.85 GiB (pool) + state 0.03 GiB; GPU used 22.19 GiB of 23.99 GiB (plan 22.90 GiB, delta -728 MiB); load 19.0s
+[ncx] routing prior: Section 2 strp_prior_f32
+[ncx] DMTP-5 loaded: 512/512 experts (939.0 MiB, top_k=10, rmode=0), 2b proxy 32768+512 (30.5 MiB), INT8 KV ring W=8192 (4.1 MiB), zero-history gdp_commit (32 GDP layers, 9.0 MiB), total delta 1081.9 MiB (1.057 GiB) in 1.3s
+[ncx] serve: auto conversation cache = 8192 MiB (free RAM 48.1 GiB)
+[ncx] serve: speculative decode on (experts in VRAM 44%, expected hit mass 83%)
+[ncx] serve: host-RAM conversation cache ON (8192 MiB, 12 slots, min 1024 tokens)
+[kv] pos 16: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.31 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.27 GiB
+[kv] pos 30: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.32 GiB
+[ncx] MTP_STATS used=219 accepted=251 drafted=578 cycles=238 emitted=511
+[ncx] spec: pred 0/0 accepted, lookup 22/57 accepted, 512 tokens in 4115 ms
+[ncx] MTP_STATS used=2 accepted=4 drafted=5 cycles=6 emitted=22
+[ncx] spec: pred 0/0 accepted, lookup 12/16 accepted, 23 tokens in 124 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.27 GiB
+[kv] pos 33: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.32 GiB
+[ncx] MTP_STATS used=7 accepted=7 drafted=16 cycles=13 emitted=20
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.26 GiB
+[kv] pos 82: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.30 GiB
+[ncx] MTP_STATS used=119 accepted=111 drafted=148 cycles=128 emitted=243
+[ncx] spec: pred 0/0 accepted, lookup 4/13 accepted, 244 tokens in 2123 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.25 GiB
+[kv] pos 52: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.30 GiB
+[ncx] MTP_STATS used=60 accepted=101 drafted=176 cycles=80 emitted=242
+[ncx] spec: pred 0/0 accepted, lookup 61/65 accepted, 243 tokens in 1639 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.24 GiB
+[kv] pos 58: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.30 GiB
+[ncx] MTP_STATS used=239 accepted=165 drafted=421 cycles=310 emitted=511
+[ncx] spec: pred 0/0 accepted, lookup 36/45 accepted, 512 tokens in 4907 ms
+[ncx] MTP_STATS used=287 accepted=193 drafted=507 cycles=299 emitted=495
+[ncx] spec: pred 0/0 accepted, lookup 3/4 accepted, 496 tokens in 4516 ms
+[ncx] conv-cache: parked 1081 tokens (5 ckpts, 150.1 MiB) in 38.7 ms; slots=1/12 used=150.1/8192 MiB evictions=0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.25 GiB
+[kv] pos 60: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.31 GiB
+[ncx] MTP_STATS used=303 accepted=164 drafted=411 cycles=317 emitted=511
+[ncx] spec: pred 0/0 accepted, lookup 30/37 accepted, 512 tokens in 4970 ms
+[ncx] MTP_STATS used=305 accepted=190 drafted=506 cycles=305 emitted=495
+[ncx] conv-cache: parked 1083 tokens (5 ckpts, 150.2 MiB) in 34.6 ms; slots=2/12 used=300.3/8192 MiB evictions=0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.25 GiB
+[kv] pos 58: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.32 GiB
+[ncx] MTP_STATS used=282 accepted=189 drafted=451 cycles=297 emitted=511
+[ncx] spec: pred 0/0 accepted, lookup 25/38 accepted, 512 tokens in 4536 ms
+[ncx] MTP_STATS used=272 accepted=215 drafted=511 cycles=275 emitted=495
+[ncx] spec: pred 0/0 accepted, lookup 5/12 accepted, 496 tokens in 4308 ms
+[ncx] conv-cache: parked 1081 tokens (5 ckpts, 150.1 MiB) in 35.7 ms; slots=3/12 used=450.4/8192 MiB evictions=0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.27 GiB
+[kv] pos 30: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.32 GiB
+[ncx] MTP_STATS used=205 accepted=261 drafted=568 cycles=220 emitted=511
+[ncx] spec: pred 0/0 accepted, lookup 30/56 accepted, 512 tokens in 3612 ms
+[ncx] MTP_STATS used=3 accepted=6 drafted=8 cycles=6 emitted=22
+[ncx] spec: pred 0/0 accepted, lookup 10/17 accepted, 23 tokens in 107 ms
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.27 GiB
+[kv] pos 250: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.32 GiB
+[ncx] MTP_STATS used=419 accepted=500 drafted=966 cycles=472 emitted=991
+[ncx] spec: pred 0/0 accepted, lookup 19/55 accepted, 992 tokens in 8781 ms
+[ncx] conv-cache: parked 1241 tokens (2 ckpts, 70.4 MiB) in 12.9 ms; slots=4/12 used=520.8/8192 MiB evictions=0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.27 GiB
+[kv] pos 248: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.29 GiB
+[ncx] MTP_STATS used=630 accepted=857 drafted=1486 cycles=655 emitted=1535
+[ncx] spec: pred 0/0 accepted, lookup 23/77 accepted, 1536 tokens in 9174 ms
+[ncx] MTP_STATS used=9 accepted=16 drafted=21 cycles=9 emitted=25
+[ncx] conv-cache: parked 1825 tokens (5 ckpts, 157.4 MiB) in 41.5 ms; slots=5/12 used=678.2/8192 MiB evictions=0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.23 GiB
+[kv] pos 248: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.26 GiB
+[ncx] MTP_STATS used=615 accepted=835 drafted=1500 cycles=643 emitted=1535
+[ncx] spec: pred 0/0 accepted, lookup 57/97 accepted, 1536 tokens in 9293 ms
+[ncx] MTP_STATS used=8 accepted=17 drafted=28 cycles=8 emitted=25
+[ncx] conv-cache: parked 1825 tokens (5 ckpts, 157.4 MiB) in 75.8 ms; slots=6/12 used=835.6/8192 MiB evictions=0
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.21 GiB
+[kv] pos 201: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.27 GiB
+[ncx] MTP_STATS used=49 accepted=54 drafted=110 cycles=49 emitted=103
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.21 GiB
+[kv] pos 817: mapped 0.047 GiB of 2.50 GiB reserved; device used 23.26 GiB
+[kv] reset: unmapped 0.047 GiB (mapped now 0.000 GiB); device used 23.23 GiB
+[kv] pos 60292: mapped 0.594 GiB of 2.50 GiB reserved; device used 23.83 GiB
+[pp-pool] prefill chunk 4096 (super 32768, S=8, decode 4096): 2.32 GiB borrowed from 1072 hot slots (1072 evicted, 17%), 107 stg groups, 229 ms
+[pp-pool] + 64 staging slots (0.16 GiB), scratch region now 192 slots (96/half)

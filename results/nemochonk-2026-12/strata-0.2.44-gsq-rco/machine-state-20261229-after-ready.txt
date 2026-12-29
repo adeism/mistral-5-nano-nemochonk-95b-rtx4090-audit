@@ -1,0 +1,8 @@
+﻿timestamp: 2026-12-29T09:19:36.1832281+07:00
+--- GPU ---
+NVIDIA GeForce RTX 4090, 24564 MiB, 23460 MiB, 679 MiB, 616.92, 36 %, 38.14 W, 40
+--- RAM ---
+ram_total_mib=130764 ram_free_mib=49021 ram_used_mib=81743
+--- engine process ---
+pid=41780 ws_mib=341 private_mib=61418
+--- ports ---
