@@ -454,13 +454,16 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   `.bak-before-nemochonk-greedy-20261221`,
   `.bak-before-nemochonk-labels-20261221`,
   `.bak-before-nemochonk-256k-mtp-20261221`,
-  `.bak-before-nemochonk-256k-mtp-model-20261221`. Default model unchanged
-  (`opencode-go/deepseek-v4.1-flash`), existing providers untouched. All new
-  providers use `http://127.0.0.1:18096/v1`, `apiKey: local`; only one server
-  at a time and the API model ID must match:
+  `.bak-before-nemochonk-256k-mtp-model-20261221`,
+  `.bak-before-nemochonk-gsq-rco-20261229`. Default model unchanged
+  (`opencode-go/deepseek-v4.1-flash`), existing providers untouched. Local
+  providers use the router `http://127.0.0.1:18095/v1`, `apiKey: local`
+  (qwen4 audit `scripts/local_model_router.py`; GSQ-RCO entry = router
+  option 23); only one server at a time and the API model ID must match:
 
   | OpenCode model | API model ID | Required server | Context / output | Variants |
   |---|---|---|---|---|
+  | **`strata-nemochonk/nemochonk-gsq-rco-iq3s-256k`** (added 2026-12-29, recommended NemoChonk quality profile) | `nemochonk-gsq-rco-iq3s-256k` -> router option 23 -> backend `nemochonk-gsq-rco-iq3_s` | `nemochonk.ps1 gsq`: Strata 0.2.44 GSQ-RCO-IQ3_S, 256K, MTP on, reserve 4.0 GiB (min free 1,007 MiB @256K), vision CPU | 262,144 / 32,768 | `off`, `low`, `high`, `max`, `greedy`; base body `reasoning_effort: high`; DMTP-5 drafts at temp 1.0 (no greedy needed); `greedy` = effort low + temp 0 |
   | `strata-nemochonk/nemochonk-compact-128k` | `nemochonk-compact` | 128K MTP on, reserve 3.0 | 131,072 / 32,768 | `off`, `low`, `high`, `max`, `greedy` (`greedy` = effort low + `temperature: 0`; only it drafts in OpenCode; default temp 1.0 gets 0 drafts) |
   | `strata-nemochonk/nemochonk-compact-256k` | `nemochonk-compact` | 256K MTP off, reserve 4.0 only (recommended default) | 262,144 / 32,768 | `off`, `low`, `high`, `max`, `greedy` (`greedy` = effort low + temp 0; no MTP drafts on MTP-off server); **recommended for ordinary OpenCode default sampling** |
   | `strata-nemochonk/nemochonk-compact-256k-mtp` | `nemochonk-compact` | 256K MTP on, reserve 3.0 via launcher profile `256k-mtp` (tight 482 MiB free min; user accepted risk) | 262,144 / 32,768 | `off`, `low`, `high`, `max`, `greedy`; base body greedy = `reasoning_effort: low` + `temperature: 0`, all variants carry temp 0; maps to `nemochonk.ps1 256k-mtp` and default `ask -Mode 256k-mtp` `#greedy` |
@@ -616,8 +619,31 @@ TBD (Not Run); cached prefill ~178 tok/s makes 256K ~26 min alone.
   **not reproduced** (~50%); plain MTP-off not measured; upstream 99.9% base
   quality recovery/parity not re-run. Eval/probes on default reserve, sweep on
   reserve 4.0 (not single-variable). Not tested: other four GSQ-RCO quants,
-  4K/32K tiers, 512K/1M, GPU vision, upstream mmproj/mtp GGUFs, OpenCode with
-  the new model id, multi-seed stats.
+  4K/32K tiers, 512K/1M, GPU vision, upstream mmproj/mtp GGUFs, multi-seed
+  stats. OpenCode integration smoke-tested only (base + `#low` -> `OK`, exit
+  0), not a coding-agent benchmark.
+- **OpenCode integration (2026-12-29):** `strata-nemochonk/nemochonk-gsq-rco-iq3s-256k`
+  added to `C:\Users\MSI\.config\opencode\opencode.jsonc` (backup
+  `.bak-before-nemochonk-gsq-rco-20261229`), base body
+  `reasoning_effort: high`, variants `off/low/high/max/greedy`, limit
+  262,144 / 32,768, tools + text/image, `reasoningField: reasoning_content`.
+  Router `local_model_router.py` maps `nemochonk-gsq-rco-iq3s-256k` ->
+  option 23 -> port 18096 backend `nemochonk-gsq-rco-iq3_s`;
+  `choose-model.bat` menu/dispatch/opt23/mapping and `switch_log.py` updated.
+  Router restarted (`start-local-model-router.ps1`, pid 3636); `opencode debug
+  config` exit 0; `opencode models` lists the entry. Smoke
+  `$env:STRATA_API_KEY='local'; opencode run --standalone --auto -m
+  'strata-nemochonk/nemochonk-gsq-rco-iq3s-256k' "Reply with exactly: OK"` ->
+  `OK` exit 0, auto-switched from compact-128k via option 23 (engine log
+  `reserve 4.000 GiB`, POOL 5134, READY 19.31 GiB load 27.0 s, DMTP-5 loaded
+  delta 1100.9 MiB); 29,655-token OpenCode prompt, server 19 tokens in 8 s
+  (62.9 tok/s overall) + helper 154 tokens in 2 s (125.7 tok/s); metrics
+  sampled after smoke 3 req / 30,124 prompt / 174 output / 110 drafts offered
+  / 73 accepted (66.4%). `#low` variant also `OK` exit 0. Another OpenCode
+  request selected compact-128k afterwards, so GSQ was not left by the
+  validation; picking the entry in OpenCode switches via option 23. Evidence:
+  `results/nemochonk-2026-12/strata-0.2.44-gsq-rco/opencode-gsq-validation.txt`,
+  `opencode-gsq-smoke-20261229.txt`, `opencode-gsq-low-smoke-20261229.txt`.
 - **End state (09:56:07 +07:00):** Strata stopped; ports 18096-18099 free; no
   `strata-nemochonk`/`strata-vision`/`llama-server` at snapshot; idle VRAM
   **1,478 used / 22,661 free MiB**; RAM **36,315 used / 94,449 free MiB**
@@ -699,32 +725,36 @@ reporting rule:
 - **Preferred easy path (no manual server commands):**
   ```powershell
   cd D:\Github\mistral-5-nano-nemochonk-95b-rtx4090-audit
-  .\nemochonk.ps1 256k          # start recommended Strata 256K (MTP off, reserve 4.0)
-  opencode                      # pick strata-nemochonk/nemochonk-compact-256k
+  .\nemochonk.ps1 gsq          # recommended: Strata 0.2.44 GSQ-RCO-IQ3_S 256K, MTP on, reserve 4.0
+  opencode                     # pick strata-nemochonk/nemochonk-gsq-rco-iq3s-256k
   .\nemochonk.ps1 stop
   ```
-  No arguments opens an interactive menu. Direct options:
-  `.\nemochonk.ps1 256k`, `.\nemochonk.ps1 256k-mtp` (Strata 256K + DMTP-5
-  MTP on, reserve 3.0; tight 482 MiB free min; user accepted risk; maps to
-  OpenCode `strata-nemochonk/nemochonk-compact-256k-mtp`),
-  `.\nemochonk.ps1 128k` (Strata 128K + DMTP-5 MTP on, reserve 3.0),
-  `.\nemochonk.ps1 q8` (llama.cpp UD-Q8_K_XL 32K),
-  `.\nemochonk.ps1 status`, `.\nemochonk.ps1 stop`,
-  `.\nemochonk.ps1 logs [256k|256k-mtp|128k|q8] [-Lines 30]`,
-  `.\nemochonk.ps1 ask "prompt" [-Mode auto|256k|256k-mtp|128k|q8] [-Variant off|low|high|max|greedy]`.
+  No arguments opens an interactive menu (option 1 = gsq). Direct options:
+  `.\nemochonk.ps1 gsq`, `.\nemochonk.ps1 256k` (earlier Compact 256K MTP
+  off), `.\nemochonk.ps1 256k-mtp` (Compact 256K + DMTP-5 MTP on, reserve 3.0;
+  tight 482 MiB free min; user accepted risk; maps to OpenCode
+  `strata-nemochonk/nemochonk-compact-256k-mtp`), `.\nemochonk.ps1 128k`
+  (Compact 128K + DMTP-5 MTP on, reserve 3.0), `.\nemochonk.ps1 q8`
+  (llama.cpp UD-Q8_K_XL 32K), `.\nemochonk.ps1 status`,
+  `.\nemochonk.ps1 stop`,
+  `.\nemochonk.ps1 logs [gsq|256k|256k-mtp|128k|q8] [-Lines 30]`,
+  `.\nemochonk.ps1 ask "prompt" [-Mode auto|gsq|256k|256k-mtp|128k|q8] [-Variant off|low|high|max|greedy]`.
   Add `-DryRun` to print commands without starting anything.
 - **`ask` behavior:** uses the running server/model (refuses a profile mismatch),
-  or starts `256k` when none is running; calls
+  or starts `gsq` when none is running; calls
   `opencode run --standalone --auto -m <model>[#variant] "<prompt>"`
   (`STRATA_API_KEY=local` set temporarily); leaves the server running and
-  prints the stop command. `256k-mtp` maps to
+  prints the stop command. `gsq` maps to
+  `strata-nemochonk/nemochonk-gsq-rco-iq3s-256k` (base high; MTP drafts at
+  temp 1.0); `256k-mtp` maps to
   `strata-nemochonk/nemochonk-compact-256k-mtp` (base body greedy:
   `reasoning_effort: low` + `temperature: 0`; variants off/low/high/max keep
   temp 0, plus `greedy` alias) and defaults `ask` to `#greedy` so DMTP-5
-  drafts occur; `256k`, `256k-mtp` and `128k` accept
+  drafts occur; `gsq`, `256k`, `256k-mtp` and `128k` accept
   `off/low/high/max/greedy`; `q8` accepts `low/high/max`. Status detection
   distinguishes `256k` vs `256k-mtp` from `/metrics` `engine.mtp` (`0` vs
-  `1`).
+  `1`) and detects `gsq` from API model `nemochonk-gsq-rco-iq3_s` with
+  256K context.
 - **Safety/behavior:** refuses a busy or mismatched profile; waits for Strata
   `READY` + `/v1/models`; rejects an engine that logged pinned-RAM
   pageable/PACK fallback (`pinned RAM 0.00 GiB`) and stops it; stop waits for
@@ -744,6 +774,12 @@ reporting rule:
   stopped; the 10:24 externally-started 128K server was stopped before the
   10:43 256K sweep test. The `256k-mtp` auto-start warning showed the
   accepted 482 MiB margin risk.
+- **GSQ-RCO profile `gsq` (2026-12-29):** added to `nemochonk.ps1`;
+  `Start-Strata` uses `--model IQ3_S --mtp on --set NCX_RESERVE_GIB=4.0`
+  for `gsq`, checks `DMTP-5 loaded`, status reports `Profile: gsq` and
+  MTP metrics for `nemochonk-gsq-rco-iq3_s`. Verified live via router option
+  23 and OpenCode base/`#low` smokes (`OK`, exit 0; see 2026-12-29 live
+  validation above).
 
 ## Local server start/stop (llama.cpp b13559 / port 18096)
 

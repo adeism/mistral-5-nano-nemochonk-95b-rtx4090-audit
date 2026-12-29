@@ -264,22 +264,38 @@ right server, checks readiness and pinned-RAM fallback, and prints the
 matching OpenCode model:
 
 ```powershell
-.\nemochonk.ps1              # interactive menu
-.\nemochonk.ps1 256k         # recommended: Strata 256K, MTP off
+.\nemochonk.ps1              # interactive menu (1 = gsq recommended)
+.\nemochonk.ps1 gsq          # recommended: Strata 0.2.44 GSQ-RCO-IQ3_S 256K, MTP on, reserve 4.0
+opencode                     # then pick strata-nemochonk/nemochonk-gsq-rco-iq3s-256k
+.\nemochonk.ps1 256k         # earlier: Strata 0.2.36 Compact 256K, MTP off
 opencode                     # then pick strata-nemochonk/nemochonk-compact-256k
-.\nemochonk.ps1 256k-mtp     # Strata 256K + DMTP-5, MTP on (tight VRAM)
+.\nemochonk.ps1 256k-mtp     # earlier: Strata 0.2.36 Compact 256K + DMTP-5, MTP on (tight VRAM)
 opencode                     # then pick strata-nemochonk/nemochonk-compact-256k-mtp
 .\nemochonk.ps1 ask "Reply with exactly: OK"
 .\nemochonk.ps1 ask "Use MTP at 256K" -Mode 256k-mtp
+.\nemochonk.ps1 ask "Explain this error" -Mode gsq -Variant low
 .\nemochonk.ps1 status
 .\nemochonk.ps1 stop
 ```
 
+OpenCode is wired through the local model router on `:18095` (provider
+`strata-nemochonk`, baseURL `http://127.0.0.1:18095/v1`): picking
+**`strata-nemochonk/nemochonk-gsq-rco-iq3s-256k`** auto-switches the backend
+with router option 23 (`choose-model.bat 23`) to `nemochonk.ps1 gsq`.
+Base body is `reasoning_effort: high`; variants are `off`, `low`, `high`,
+`max`, `greedy`. DMTP-5 drafts work at default temperature 1.0 (no greedy
+needed; local smoke `OK`, exit 0 for base and `#low`; validation backup
+`opencode.jsonc.bak-before-nemochonk-gsq-rco-20261229`).
+
 Other profiles/options:
 
-- `.\nemochonk.ps1 256k-mtp` - Strata 256K + DMTP-5 MTP on, reserve 3.0;
-  **tight VRAM** (measured min free 482 MiB at 240K prompt, accepted risk).
-  Maps to dedicated OpenCode model
+- `.\nemochonk.ps1 gsq` - **recommended NemoChonk quality profile:** Strata
+  0.2.44 official **GSQ-RCO-IQ3_S** (3.25 bpw, 37.22 GiB), 256K, DMTP-5 MTP
+  on, reserve 4.0 GiB (min free 1,007 MiB at 256K), vision CPU. Maps to
+  `strata-nemochonk/nemochonk-gsq-rco-iq3s-256k`.
+- `.\nemochonk.ps1 256k-mtp` - Strata 0.2.36 Compact 256K + DMTP-5 MTP on,
+  reserve 3.0; **tight VRAM** (measured min free 482 MiB at 240K prompt,
+  accepted risk). Maps to dedicated OpenCode model
   **`strata-nemochonk/nemochonk-compact-256k-mtp`**, whose base body is
   greedy (`reasoning_effort: low` + `temperature: 0`) and whose variants
   (`off/low/high/max/greedy`) all keep `temperature: 0`.
@@ -287,12 +303,12 @@ Other profiles/options:
   `.\nemochonk.ps1 256k-mtp; opencode` then pick
   `strata-nemochonk/nemochonk-compact-256k-mtp` (no variant needed for MTP;
   default base is greedy).
-- `.\nemochonk.ps1 128k` - Strata 128K + DMTP-5; use
+- `.\nemochonk.ps1 128k` - Strata 0.2.36 Compact 128K + DMTP-5; use
   `.\nemochonk.ps1 ask "..." -Mode 128k -Variant greedy` (or pick
   `strata-nemochonk/nemochonk-compact-128k#greedy`) for MTP drafts.
 - `.\nemochonk.ps1 q8` - llama.cpp `UD-Q8_K_XL` 32K reference/eval (slow).
-- `.\nemochonk.ps1 logs [256k|256k-mtp|128k|q8] [-Lines 30]` and
-  `.\nemochonk.ps1 ask "prompt" [-Mode auto|256k|256k-mtp|128k|q8] [-Variant ...]`;
+- `.\nemochonk.ps1 logs [gsq|256k|256k-mtp|128k|q8] [-Lines 30]` and
+  `.\nemochonk.ps1 ask "prompt" [-Mode auto|gsq|256k|256k-mtp|128k|q8] [-Variant ...]`;
   add `-DryRun` to print the commands without starting anything.
 - Only one server may run on `:18096`; the launcher refuses a mismatched/busy
   profile and stops an engine that fell back to pageable/PACK instead of
@@ -302,7 +318,7 @@ Other profiles/options:
 
 | Script | Purpose |
 |---|---|
-| [`nemochonk.ps1`](nemochonk.ps1) | One-file OpenCode launcher: interactive menu plus `256k`/`256k-mtp`/`128k`/`q8`/`stop`/`status`/`logs`/`ask`, readiness checks and matching OpenCode model hint |
+| [`nemochonk.ps1`](nemochonk.ps1) | One-file OpenCode launcher: interactive menu plus `gsq`/`256k`/`256k-mtp`/`128k`/`q8`/`stop`/`status`/`logs`/`ask`, readiness checks and matching OpenCode model hint |
 | [`scripts/start_nemochonk.ps1`](scripts/start_nemochonk.ps1) / [`stop_nemochonk.ps1`](scripts/stop_nemochonk.ps1) | Portable launch/stop with PID, launch JSON, logs, readiness and port/VRAM checks |
 | [`scripts/run_cross_engine_eval.py`](scripts/run_cross_engine_eval.py) | Stdlib correctness gate: identity, `17x23=391`, strict JSON, `is_prime` 6/6, 3 x decode baseline |
 | [`scripts/run_context_sweep.py`](scripts/run_context_sweep.py) | Stdlib calibrated 90-95% fill context sweep: 3-depth multi-needle, filled-context decode, warm-prefix append |
@@ -588,12 +604,15 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   temp 0; live OK, drafts 32/20 direct and 28/19 via launcher) and
   `llamacpp-nemochonk/nemochonk-q8kxl-32k` (Q8 32K reference; default/#max
   OK, ~24 tok/s decode, ~155-159 tok/s prefill on 19K-token prompt).
-  **One-file launcher:** `.\nemochonk.ps1` (menu) with `256k` (recommended),
-  `256k-mtp` (maps to `nemochonk-compact-256k-mtp`), `128k`, `q8`, `stop`,
-  `status`, `logs [profile]`, and `ask "prompt" [-Mode ...] [-Variant ...]`;
-  it checks readiness/pinned-RAM fallback and prints the matching OpenCode
-  model. Smoke-tested with 256k/256k-mtp/128k/q8 start, status, logs, ask,
-  and stop.
+  **One-file launcher:** `.\nemochonk.ps1` (menu) with `gsq` (recommended
+  since 2026-12-29: Strata 0.2.44 GSQ-RCO-IQ3_S 256K, MTP on, reserve 4.0;
+  maps to OpenCode `strata-nemochonk/nemochonk-gsq-rco-iq3s-256k` via router
+  option 23), `256k` (earlier Compact 0.2.36 default), `256k-mtp` (maps to
+  `nemochonk-compact-256k-mtp`), `128k`, `q8`, `stop`, `status`,
+  `logs [profile]`, and `ask "prompt" [-Mode ...] [-Variant ...]`; it checks
+  readiness/pinned-RAM fallback and prints the matching OpenCode model.
+  Smoke-tested with 256k/256k-mtp/128k/q8 start, status, logs, ask, and stop;
+  0.2.44 `gsq` OpenCode base and `#low` smokes both returned `OK` exit 0.
 - **Long-prompt cliff and caveats:** default reserve allowed only 272–350 MiB
   free VRAM at 64K/128K. 64K attempt 1 (56,937 tokens) was fast (TTFT
   18.219 s; `pp-pool` PCIe 10.29 GiB/s), attempt 2 (60,259 tokens) slowed to
@@ -675,7 +694,8 @@ full detail in [docs/engines/strata-0.2.36.md](docs/engines/strata-0.2.36.md).
   fork/Desktop, Mistral/vLLM, Basalt, Strata Ultra, video, real screenshots,
   multi-turn tool flows, concurrent requests (`--parallel 1`), and
   quant/engine A/Bs. OpenCode validation was smoke only (single `OK`-style
-  replies at default/#off/#max/#greedy; not a coding-agent benchmark).
+  replies at default/#off/#max/#greedy for Compact and base/#low for the
+  0.2.44 GSQ-RCO entry; not a coding-agent benchmark).
   Unsloth's 172 tok/s RTX 5090 and 301/301 template-parity claims are
   upstream, not local.
 - **Vision warning:** mmproj warmup reports unsupported CUDA `IM2COL` f32 and
@@ -774,7 +794,7 @@ Stop one before starting another.
 | [`docs/`](docs/) | [full-audit.md](docs/full-audit.md) (complete report) |
 | [`docs/engines/`](docs/engines/) | [llama-cpp.md](docs/engines/llama-cpp.md), [strata-0.2.44-gsq-rco.md](docs/engines/strata-0.2.44-gsq-rco.md), [strata-0.2.36.md](docs/engines/strata-0.2.36.md), [comparison-matrix.md](docs/engines/comparison-matrix.md) |
 | [`patches/`](patches/) | [README.md](patches/README.md) - upstream provenance and patch index (no local patches) |
-| [`nemochonk.ps1`](nemochonk.ps1) | One-file OpenCode launcher: menu plus `256k`/`128k`/`q8` start, `stop`, `status`, `logs`, `ask` with options |
+| [`nemochonk.ps1`](nemochonk.ps1) | One-file OpenCode launcher: menu plus `gsq`/`256k`/`128k`/`q8` start, `stop`, `status`, `logs`, `ask` with options |
 | [`scripts/`](scripts/) | launch/stop helpers, portable config, eval/sweep/probe clients, vision asset generator |
 | [`assets/`](assets/) | `vision-test.png` deterministic QA image |
 | [`results/nemochonk-2026-12/`](results/nemochonk-2026-12/) | llama.cpp, Strata 0.2.36 and Strata 0.2.44 GSQ-RCO raw JSON/Markdown, copied configs/logs as `.txt`, default-reserve sweeps/stall diagnostics, reserve-adjusted 128K/256K follow-ups, 0.2.44 64K/128K/256K reserve-4.0 sweep, DMTP-5 MTP eval/sweep, OpenCode smoke logs/metrics, provenance |

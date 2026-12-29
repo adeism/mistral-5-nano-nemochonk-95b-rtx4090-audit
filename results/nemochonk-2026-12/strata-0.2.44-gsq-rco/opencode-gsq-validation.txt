@@ -1,0 +1,25 @@
+OpenCode integration validation (2026-12-29)
+=============================================
+
+Config: C:\Users\MSI\.config\opencode\opencode.jsonc
+Backup: C:\Users\MSI\.config\opencode\opencode.jsonc.bak-before-nemochonk-gsq-rco-20261229
+Provider: strata-nemochonk (baseURL http://127.0.0.1:18095/v1 via local model router)
+OpenCode model: strata-nemochonk/nemochonk-gsq-rco-iq3s-256k
+API model ID sent to router: nemochonk-gsq-rco-iq3s-256k
+Router backend model ID: nemochonk-gsq-rco-iq3_s (port 18096)
+Required server: nemochonk.ps1 gsq (Strata 0.2.44 GSQ-RCO-IQ3_S, 256K, MTP on, NCX_RESERVE_GIB=4.0)
+Router option: 23 (choose-model.bat 23)
+Variants: off, low, high, max, greedy (base body reasoning_effort=high; greedy = low + temperature 0)
+Limit: context 262144, output 32768; capabilities tools + text/image input; reasoningField reasoning_content
+
+Commands and results:
+1. opencode debug config -> exit 0.
+2. opencode models -> listed strata-nemochonk/nemochonk-gsq-rco-iq3s-256k.
+3. $env:STRATA_API_KEY='local'; opencode run --standalone --auto -m 'strata-nemochonk/nemochonk-gsq-rco-iq3s-256k' "Reply with exactly: OK"
+   -> OK, exit 0. Router switched from compact-128k to option 23 (choose-model.bat 23), started GSQ-RCO-IQ3_S 256K reserve 4.0; engine log showed reserve 4.000 GiB, POOL 5134 hot slots, READY 19.31 GiB (load 27.0 s), DMTP-5 loaded delta 1100.9 MiB, speculative decode on.
+   First smoke main request: 29,655 prompt tokens, 19 completion in 8 s (62.9 tok/s in server log); earlier helper request 154 tokens in 2 s (125.7 tok/s). Metrics sampled after default smoke: 3 requests, 30,124 prompt tokens, 174 output tokens, 110 drafts offered / 73 accepted (66.4%).
+4. $env:STRATA_API_KEY='local'; opencode run --standalone --auto -m 'strata-nemochonk/nemochonk-gsq-rco-iq3s-256k#low' "Reply with exactly: OK"
+   -> OK, exit 0.
+A concurrent/other OpenCode request selected the old compact-128k model after the smoke (router log 13:32:27), so no GSQ backend was left by the validation itself. Selecting strata-nemochonk/nemochonk-gsq-rco-iq3s-256k in OpenCode auto-switches the backend again via option 23.
+
+Raw smoke outputs: opencode-gsq-smoke-20261229.txt, opencode-gsq-low-smoke-20261229.txt

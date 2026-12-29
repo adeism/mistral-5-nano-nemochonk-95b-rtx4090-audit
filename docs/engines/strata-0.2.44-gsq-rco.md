@@ -340,10 +340,11 @@ controlled A/B):
   and all finished `stop`.
 - **Not tested:** the other four GSQ-RCO builds (IQ3_XXS/IQ2_S/IQ2_XS/
   IQ2_XXS), upstream `mmproj-*.gguf`/`mtp-*.gguf` companions, GPU vision
-  (`--vision gpu`), Ultra `.strata`, 512K/1M context, OpenCode integration
-  with the new model id, multi-seed statistics, or upstream benchmark parity.
-  The Unsloth Q8 GGUF was re-checked on 0.2.44 (`scan` + `launch --plan`,
-  exit 5 refusal) but not loaded. Probes are single runs.
+  (`--vision gpu`), Ultra `.strata`, 512K/1M context, multi-seed statistics,
+  or upstream benchmark parity. The Unsloth Q8 GGUF was re-checked on 0.2.44
+  (`scan` + `launch --plan`, exit 5 refusal) but not loaded. Probes are single
+  runs. OpenCode integration was smoke-tested only (base + `#low` -> `OK`,
+  exit 0), not a coding-agent benchmark.
 - **Shared AppData side effect:** `strata update` also updated the shared
   Qwen4 engine 0.1.89 -> 0.1.94 (old versions retained). The sibling Muse
   `llama-server` on :18097 was stopped for the test and restored afterwards;
@@ -351,7 +352,50 @@ controlled A/B):
   `machine-state-20261229-after-stop.txt`, 1,478 MiB VRAM used / 22,661 MiB
   free, RAM 36,315 MiB used / 94,449 MiB free).
 
-## 9. Artifact index (`results/nemochonk-2026-12/strata-0.2.44-gsq-rco/`)
+## 9. OpenCode integration (2026-12-29)
+
+- **Provider / model:** existing OpenCode provider `strata-nemochonk`
+  (`baseURL http://127.0.0.1:18095/v1`, API key `local`) now also exposes
+  **`strata-nemochonk/nemochonk-gsq-rco-iq3s-256k`** (config modelID same;
+  limit 262,144 / 32,768; tools + text/image; `reasoningField:
+  reasoning_content`; base body `reasoning_effort: high`; variants `off`,
+  `low`, `high`, `max`, `greedy` where `greedy` = effort low + temperature 0).
+  Backup before edit:
+  `C:\Users\MSI\.config\opencode\opencode.jsonc.bak-before-nemochonk-gsq-rco-20261229`.
+- **Auto-switch wiring:** the local model router
+  (`D:\Github\qwen4-35b-a3b-rtx4090-audit\scripts\local_model_router.py`,
+  `:18095`) maps OpenCode modelID `nemochonk-gsq-rco-iq3s-256k` to router
+  **option 23** (`choose-model.bat 23`), backend model
+  `nemochonk-gsq-rco-iq3_s` on port 18096, and launches
+  `D:\Github\mistral-5-nano-nemochonk-95b-rtx4090-audit\nemochonk.ps1 gsq`
+  (new launcher profile `gsq`: Strata 0.2.44 GSQ-RCO-IQ3_S, 256K, MTP on,
+  `NCX_RESERVE_GIB=4.0`, vision CPU). `switch_log.py` option 23 label:
+  `NemoChonk GSQ-RCO IQ3_S 256K + DMTP-5`.
+- **Launcher use:** `.\nemochonk.ps1 gsq` is the recommended NemoChonk
+  profile; `status` reports `Profile: gsq`, API model
+  `nemochonk-gsq-rco-iq3_s`, `mtp=1`, `drafting=True`; `ask` defaults to
+  `gsq` when no server is running; `logs gsq` tails
+  `gsq-rco-iq3_s-256k.engine.log`.
+- **Live validation (2026-12-29):**
+  `opencode debug config` exit 0; `opencode models` lists
+  `strata-nemochonk/nemochonk-gsq-rco-iq3s-256k`;
+  `$env:STRATA_API_KEY='local'; opencode run --standalone --auto -m
+  'strata-nemochonk/nemochonk-gsq-rco-iq3s-256k' "Reply with exactly: OK"`
+  auto-switched from compact-128k via router option 23, loaded the reserve-4.0
+  GSQ-RCO-IQ3_S 256K server (`reserve 4.000 GiB`, POOL 5,134, READY 19.31
+  GiB, load 27.0 s, DMTP-5 loaded delta 1100.9 MiB, speculative decode on),
+  and printed **`OK`, exit 0**. OpenCode sent a 29,655-token coding-agent
+  prompt; server log: 19 completion tokens in 8 s (62.9 tok/s overall) plus a
+  154-token helper at 125.7 tok/s; metrics sampled after that smoke: 3
+  requests, 30,124 prompt / 174 output tokens, 110 drafts offered / 73
+  accepted (66.4%). The `#low` variant also returned **`OK`, exit 0**.
+  Evidence: `opencode-gsq-validation.txt`,
+  `opencode-gsq-smoke-20261229.txt`, `opencode-gsq-low-smoke-20261229.txt`.
+  A concurrent/other OpenCode request selected the older compact-128k model
+  after the smoke, so the validation itself did not leave GSQ running; picking
+  the new model in OpenCode switches back via option 23.
+
+## 10. Artifact index (`results/nemochonk-2026-12/strata-0.2.44-gsq-rco/`)
 
 - `model-provenance.json`, `sha256-model-verification.json`,
   `strata-version.txt`, `strata-engines.txt`, `engine-version.txt`,
@@ -387,3 +431,8 @@ controlled A/B):
   `machine-state-20261229-after-ready.txt`,
   `machine-state-20261229-reserve4-ready.txt`,
   `machine-state-20261229-after-stop.txt`
+- OpenCode integration smoke: `opencode-gsq-validation.txt`,
+  `opencode-gsq-smoke-20261229.txt`, `opencode-gsq-low-smoke-20261229.txt`
+  (router/launcher config uses `C:\Users\MSI\.config\opencode\opencode.jsonc`
+  with backup `.bak-before-nemochonk-gsq-rco-20261229`, and qwen4 audit
+  router/choose-model option 23)
